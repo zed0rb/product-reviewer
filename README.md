@@ -1,30 +1,34 @@
 # linux_web_template
 
-This is a template repository for your projects. Use this template when starting a new repository. This template can be used for Linux and Web positions in the academy. 
+This is a template repository for your projects. Use this template when starting a new repository. This template can be used for Linux and Web positions in the academy.
 
 ## Structure
 
 This template will come with two branches and simple kaban board.
 
 ### Branches
+
 The project by default has two branches:
-* main
-* development
+
+- main
+- development
 
 **main** branch is used to keep your tested and ready for production code.
 **development** branch is used to develop your code with new features and bug fixes.
-Additional branches can be used to for getting a better understanding of git workflow. 
+Additional branches can be used to for getting a better understanding of git workflow.
 
 ### Kanban board
-Kaban board can be found in the **Issue boards** menu. 
+
+Kaban board can be found in the **Issue boards** menu.
 Kaban board will be used to track your progress on your project.
 Kaban board have 6 tables:
-* Open
-* Doing
-* Test
-* Testing
-* Ready to merge
-* Closed
+
+- Open
+- Doing
+- Test
+- Testing
+- Ready to merge
+- Closed
 
 **Open** table is like a To-Do list where all of your tasks are kept.
 
