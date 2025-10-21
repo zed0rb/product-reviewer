@@ -1,11 +1,13 @@
 export interface Product {
   id: string
   name: string
-  shortDescription: string
+  short_description: string
   description: string
-  coverUrl: string
-  imageUrls: string[]
-  pdfUrls: string[]
-  categoryId: string
-  subcategoryId?: string
+  cover_image: string
+  images?: string[]
+  files?: string[]
+  category_id: string
+  sub_category_id?: string
+  created: string
+  updated: string
 }
