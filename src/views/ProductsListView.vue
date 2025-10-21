@@ -5,7 +5,6 @@
     <SearchBar
       v-model="store.q"
       placeholder="Search by name, short description, or description…"
-      :debounceMs="300"
     />
 
     <FiltersBar

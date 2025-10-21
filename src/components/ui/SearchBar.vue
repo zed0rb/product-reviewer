@@ -8,7 +8,6 @@
         :value="modelValue"
         autocomplete="off"
         @input="onInput"
-        @keyup.enter="onSubmit"
       />
     </div>
     <div class="control">
@@ -18,53 +17,22 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, watchEffect, ref } from 'vue'
-
-const props = withDefaults(defineProps<{
+defineProps<{
   modelValue: string
-  debounceMs?: number
   placeholder?: string
-}>(), {
-  debounceMs: 300,
-  placeholder: 'Search…',
-})
+}>()
 
 const emit = defineEmits<{
   (e: 'update:modelValue', v: string): void
-  (e: 'input-debounced', v: string): void
-  (e: 'submit', v: string): void
   (e: 'clear'): void
 }>()
 
-let t: number | undefined
-const latest = ref(props.modelValue)
-
-function scheduleDebounce() {
-  window.clearTimeout(t)
-  t = window.setTimeout(() => emit('input-debounced', latest.value), props.debounceMs)
-}
-
 function onInput(e: Event) {
-  const v = (e.target as HTMLInputElement).value
-  latest.value = v
-  emit('update:modelValue', v)
-  scheduleDebounce()
-}
-
-function onSubmit() {
-  window.clearTimeout(t)
-  emit('submit', latest.value)
+  emit('update:modelValue', (e.target as HTMLInputElement).value)
 }
 
 function onClear() {
-  window.clearTimeout(t)
-  latest.value = ''
   emit('update:modelValue', '')
   emit('clear')
-  emit('input-debounced', '')
 }
-
-watchEffect(() => { latest.value = props.modelValue })
-
-onBeforeUnmount(() => window.clearTimeout(t))
 </script>
