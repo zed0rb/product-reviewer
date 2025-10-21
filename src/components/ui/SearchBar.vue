@@ -1,4 +1,3 @@
-<!-- src/components/ui/SearchBar.vue -->
 <template>
   <div class="field has-addons">
     <div class="control is-expanded">
@@ -49,11 +48,11 @@ function onInput(e: Event) {
   const v = (e.target as HTMLInputElement).value
   latest.value = v
   emit('update:modelValue', v)
-  scheduleDebounce() // debounce while typing
+  scheduleDebounce()
 }
 
 function onSubmit() {
-  window.clearTimeout(t) // immediate search on Enter
+  window.clearTimeout(t)
   emit('submit', latest.value)
 }
 
@@ -62,7 +61,7 @@ function onClear() {
   latest.value = ''
   emit('update:modelValue', '')
   emit('clear')
-  emit('input-debounced', '') // trigger refresh with empty query
+  emit('input-debounced', '')
 }
 
 watchEffect(() => { latest.value = props.modelValue })

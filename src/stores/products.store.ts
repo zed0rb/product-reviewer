@@ -1,4 +1,4 @@
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { defineStore } from 'pinia'
 import type { Product } from '@/types/products'
 import { getProducts, getProduct } from '@/services/products.service'
@@ -8,7 +8,10 @@ export const useProductsStore = defineStore('products', () => {
   const byId = ref<Record<string, Product>>({})
   const loading = ref(false)
   const error = ref<string | null>(null)
+
   const q = ref('')
+  const categoryId = ref<string>('')
+  const subcategoryId = ref<string>('')
 
   const total = computed(() => items.value.length)
 
@@ -16,7 +19,11 @@ export const useProductsStore = defineStore('products', () => {
     loading.value = true
     error.value = null
     try {
-      const list = await getProducts(q.value)
+      const list = await getProducts({
+        search: q.value,
+        categoryId: categoryId.value || undefined,
+        subcategoryId: subcategoryId.value || undefined,
+      })
       items.value = list
       byId.value = {}
       for (const p of list) byId.value[p.id] = p
@@ -49,6 +56,27 @@ export const useProductsStore = defineStore('products', () => {
   }
 
   function setQuery(value: string) { q.value = value }
+  function setCategory(value: string) {
+    categoryId.value = value
+    subcategoryId.value = ''
+  }
+  function setSubcategory(value: string) { subcategoryId.value = value }
+  function clearFilters() {
+    q.value = ''
+    categoryId.value = ''
+    subcategoryId.value = ''
+  }
 
-  return { items, byId, loading, error, total, q, setQuery, fetchList, fetchOne }
+  let t: number | undefined
+  watch([q, categoryId, subcategoryId], () => {
+    window.clearTimeout(t)
+    t = window.setTimeout(() => { void fetchList() }, 300)
+  })
+
+  onMounted(() => { void fetchList() })
+
+  return {
+    items, byId, loading, error, q, categoryId, subcategoryId, total,
+    setQuery, setCategory, setSubcategory, clearFilters, fetchList, fetchOne,
+  }
 })

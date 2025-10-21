@@ -6,29 +6,34 @@
       v-model="store.q"
       placeholder="Search by name, short description, or description…"
       :debounceMs="300"
-      @input-debounced="fetch"
-      @submit="fetch"
-      @clear="fetch"
     />
 
-    <div v-if="store.loading" class="box has-text-centered">Loading…</div>
+    <FiltersBar
+      :categories="cats.categories"
+      :subcats="cats.subcatsOf(store.categoryId)"
+      v-model:categoryId="store.categoryId"
+      v-model:subcategoryId="store.subcategoryId"
+    />
+
+    <div v-if="store.loading || cats.loading" class="box has-text-centered">Loading…</div>
     <ProductGrid v-else :products="store.items" />
   </section>
 </template>
 
 <script setup lang="ts">
-import ProductGrid from '@/components/products/ProductGrid.vue'
-import SearchBar from '@/components/ui/SearchBar.vue'
-import { useProductsStore } from '@/stores/products.store'
-import { useNotifications } from '@/composables/useNotifications'
 import { onMounted } from 'vue'
+import SearchBar from '@/components/ui/SearchBar.vue'
+import FiltersBar from '@/components/products/CategoryFilter.vue'
+import ProductGrid from '@/components/products/ProductGrid.vue'
+import { useProductsStore } from '@/stores/products.store'
+import { useCategoriesStore } from '@/stores/categories.store'
+import { useNotifications } from '@/composables/useNotifications'
 
 const store = useProductsStore()
+const cats = useCategoriesStore()
 const { error: notifyError } = useNotifications()
 
-async function fetch() {
-  try { await store.fetchList() } catch (e) { notifyError((e as Error).message) }
-}
-
-onMounted(fetch)
+onMounted(async () => {
+  try { await cats.fetchAll() } catch (e) { notifyError((e as Error).message) }
+})
 </script>
