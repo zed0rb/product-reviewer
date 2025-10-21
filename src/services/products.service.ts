@@ -2,9 +2,18 @@ import { http } from './http'
 import { PB_PRODUCTS_COLLECTION } from '@/config/env'
 import type { Product } from '@/types/products'
 
-export async function getProducts(): Promise<Product[]> {
+function buildSearchFilter(q: string): string {
+  const s = q.trim().replace(/"/g, '\\"')
+  return `(name ~ "${s}" || short_description ~ "${s}" || description ~ "${s}")`
+}
+
+export async function getProducts(search?: string): Promise<Product[]> {
+  const params: Record<string, string> = {}
+  if (search && search.trim()) params.filter = buildSearchFilter(search)
+
   const { data } = await http.get<{ items: Product[] }>(
-    `/collections/${PB_PRODUCTS_COLLECTION}/records`
+    `/collections/${PB_PRODUCTS_COLLECTION}/records`,
+    { params }
   )
   return Array.isArray(data?.items) ? data.items : []
 }

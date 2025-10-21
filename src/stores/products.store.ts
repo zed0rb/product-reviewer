@@ -8,6 +8,7 @@ export const useProductsStore = defineStore('products', () => {
   const byId = ref<Record<string, Product>>({})
   const loading = ref(false)
   const error = ref<string | null>(null)
+  const q = ref('')
 
   const total = computed(() => items.value.length)
 
@@ -15,7 +16,7 @@ export const useProductsStore = defineStore('products', () => {
     loading.value = true
     error.value = null
     try {
-      const list = await getProducts()
+      const list = await getProducts(q.value)
       items.value = list
       byId.value = {}
       for (const p of list) byId.value[p.id] = p
@@ -47,5 +48,7 @@ export const useProductsStore = defineStore('products', () => {
     }
   }
 
-  return { items, byId, loading, error, total, fetchList, fetchOne }
+  function setQuery(value: string) { q.value = value }
+
+  return { items, byId, loading, error, total, q, setQuery, fetchList, fetchOne }
 })
