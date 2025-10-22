@@ -1,5 +1,5 @@
 <template>
-  <nav class="pagination is-centered" role="navigation" aria-label="pagination" v-if="totalPages > 1 || totalItems > perPage">
+  <nav class="pagination is-centered" role="navigation" aria-label="pagination">
     <button class="pagination-previous" :disabled="page <= 1" type="button" @click="$emit('update:page', Math.max(1, page - 1))">Previous</button>
     <button class="pagination-next" :disabled="page >= totalPages" type="button" @click="$emit('update:page', Math.min(totalPages, page + 1))">Next page</button>
 
