@@ -21,7 +21,7 @@ export const routes: RouteRecordRaw[] = [
       },
     ],
   },
-  {
+  /*{
     path: '/login',
     name: 'login',
     component: () => import('@/views/LoginView.vue'),
@@ -40,7 +40,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/categories',
     name: 'categories',
     component: () => import('@/views/CategoriesView.vue'),
-  },
+  },*/
 
   { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
 ]
