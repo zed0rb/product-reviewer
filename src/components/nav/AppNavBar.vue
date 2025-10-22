@@ -26,13 +26,14 @@
           <span class="icon-emoji" aria-hidden="true">🛍️</span>
           <span>Products</span>
         </router-link>
-
+        <!--
         <router-link to="/categories" class="navbar-item" active-class="is-active">
           <span class="icon-emoji" aria-hidden="true">🏷️</span>
           <span>Categories</span>
         </router-link>
+      -->
       </div>
-
+     <!-- 
       <div class="navbar-end">
         <div class="navbar-item">
           <div class="buttons">
@@ -50,7 +51,7 @@
             </router-link>
           </div>
         </div>
-      </div>
+      </div>  -->
     </div>
   </nav>
 </template>

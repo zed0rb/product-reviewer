@@ -1,0 +1,76 @@
+import { http } from './http'
+import { PB_COLLECTIONS } from '@/config/env'
+import type { Product } from '@/types/products'
+
+export type ProductListParams = {
+  search?: string
+  categoryId?: string
+  subcategoryId?: string
+  page?: number
+  perPage?: number
+}
+
+function esc(q: string) { return q.trim().replace(/"/g, '\\"') }
+
+function buildFilter({ search, categoryId, subcategoryId }: ProductListParams): string | undefined {
+  const parts: string[] = []
+  if (search && search.trim()) {
+    const s = esc(search)
+    parts.push(`(name ~ "${s}" || short_description ~ "${s}" || description ~ "${s}")`)
+  }
+  if (categoryId && categoryId.trim()) parts.push(`(category_id = "${esc(categoryId)}")`)
+  if (subcategoryId && subcategoryId.trim()) parts.push(`(sub_category_id = "${esc(subcategoryId)}")`)
+  return parts.length ? parts.join(' && ') : undefined
+}
+
+export async function getProducts(params: ProductListParams = {}): Promise<{
+  items: Product[]; page: number; perPage: number; totalItems: number
+}> {
+  const { page = 1, perPage = 10 } = params
+  const filter = buildFilter(params)
+
+  const { data } = await http.get<{
+    page: number; perPage: number; totalItems: number; items: Product[]
+  }>(
+    `/collections/${PB_COLLECTIONS.products}/records`,
+    { params: { page, perPage, ...(filter ? { filter } : {}) } }
+  )
+
+  return {
+    items: Array.isArray(data?.items) ? data.items : [],
+    page: data?.page ?? page,
+    perPage: data?.perPage ?? perPage,
+    totalItems: data?.totalItems ?? 0,
+  }
+}
+
+export async function getProduct(id: string): Promise<Product> {
+  const { data } = await http.get<Product>(
+    `/collections/${PB_COLLECTIONS.products}/records/${encodeURIComponent(id)}`
+  )
+  return data
+}
+
+export async function createProduct(form: FormData): Promise<Product> {
+  const { data } = await http.post<Product>(
+    `/collections/${PB_COLLECTIONS.products}/records`,
+    form,
+    { headers: { 'Content-Type': 'multipart/form-data' } }
+  )
+  return data
+}
+
+export async function updateProduct(id: string, form: FormData): Promise<Product> {
+  const { data } = await http.patch<Product>(
+    `/collections/${PB_COLLECTIONS.products}/records/${encodeURIComponent(id)}`,
+    form,
+    { headers: { 'Content-Type': 'multipart/form-data' } }
+  )
+  return data
+}
+
+export async function deleteProduct(id: string): Promise<void> {
+  await http.delete(
+    `/collections/${PB_COLLECTIONS.products}/records/${encodeURIComponent(id)}`
+  )
+}
