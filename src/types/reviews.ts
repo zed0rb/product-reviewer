@@ -1,0 +1,9 @@
+export interface Review {
+  id: string
+  user_id: string
+  product_id: string
+  review: string
+  evualation: number     
+  created: string
+  updated: string
+}

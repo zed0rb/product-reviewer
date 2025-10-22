@@ -1,0 +1,17 @@
+<template>
+  <div class="tags">
+    <span v-if="categoryName" class="tag is-info">{{ categoryName }}</span>
+    <span v-if="subcategoryName" class="tag is-light">{{ subcategoryName }}</span>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useCategoriesStore } from '@/stores/categories.store'
+
+const props = defineProps<{ categoryId?: string; subcategoryId?: string }>()
+const cats = useCategoriesStore()
+
+const categoryName = computed(() => cats.categories.find(c => c.id === props.categoryId)?.name)
+const subcategoryName = computed(() => cats.subcatsOf(props.categoryId || '').find(s => s.id === props.subcategoryId)?.name)
+</script>

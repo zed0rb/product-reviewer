@@ -1,32 +1,60 @@
 <template>
-  <section class="section">
-    <div class="container">
-      <nav class="level">
-        <div class="level-left">
-          <GoBack />
-        </div>
-      </nav>
+  <section class="section" v-if="product">
+    <GoBack />
 
-      <h1 class="title">Product Detail</h1>
-      <p class="subtitle">
-        Route param <code>:id</code> = <strong>{{ props.id }}</strong>
-      </p>
-      <div class="box">
-        <p><strong>Name:</strong> (load by id)</p>
-        <p><strong>Description:</strong> …</p>
-        <p><strong>Images/PDFs/Tags:</strong> …</p>
+    <h1 class="title">{{ product.name }}</h1>
+    <ProductMeta
+      :category-id="product.category_id"
+      :subcategory-id="product.sub_category_id"
+    />
+
+    <div class="columns mt-3">
+      <div class="column is-7">
+        <ImageCarousel :product="product" :autoplayMs="2000" :showThumbs="true" />
+        <div class="box">
+          <p class="title is-6">Description</p>
+          <p class="content">{{ product.description }}</p>
+        </div>
+        <PdfList :product="product" />
+      </div>
+
+      <div class="column is-5">
+        <ReviewsList :product-id="product.id" />
       </div>
     </div>
+  </section>
+
+  <section v-else class="section">
+    <div class="box has-text-centered">Loading…</div>
   </section>
 </template>
 
 <script setup lang="ts">
-import GoBack from '@/components/ui/GoBack.vue';
+import { ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import type { Product } from '@/types/products'
+import { getProduct } from '@/services/products.service'
+import { useNotifications } from '@/composables/useNotifications'
+import ReviewsList from '@/components/reviews/ReviewsList.vue'
+import GoBack from '@/components/ui/GoBack.vue'
+import ProductMeta from '@/components/product/ProductMeta.vue'
+import ImageCarousel from '@/components/product/ImageCarousel.vue'
+import PdfList from '@/components/product/PdfList.vue'
 
+const route = useRoute()
+const { error: notifyError } = useNotifications()
 
-interface Props {
-  id: string
+const product = ref<Product | null>(null)
+
+async function load() {
+  try {
+    const id = String(route.params.id)
+    product.value = await getProduct(id)
+  } catch (e) {
+    notifyError('Failed to load product')
+    product.value = null
+  }
 }
-const props = defineProps<Props>()
 
+onMounted(load)
 </script>
