@@ -21,12 +21,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Product } from '@/types/products'
-import { pbFileUrl, PB_PRODUCTS_COLLECTION } from '@/config/env'
+import { pbFileUrl, PB_COLLECTIONS } from '@/config/env'
 
 const props = defineProps<{ product: Product }>()
 const coverUrl = computed(() =>
   props.product.cover_image
-    ? pbFileUrl(PB_PRODUCTS_COLLECTION, props.product.id, props.product.cover_image)
+    ? pbFileUrl(PB_COLLECTIONS.products, props.product.id, props.product.cover_image)
     : ''
 )
 </script>

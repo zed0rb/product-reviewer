@@ -1,5 +1,5 @@
 import { http } from './http'
-import { PB_PRODUCTS_COLLECTION } from '@/config/env'
+import { PB_COLLECTIONS } from '@/config/env'
 import type { Product } from '@/types/products'
 
 export type ProductListParams = {
@@ -32,7 +32,7 @@ export async function getProducts(params: ProductListParams = {}): Promise<{
   const { data } = await http.get<{
     page: number; perPage: number; totalItems: number; items: Product[]
   }>(
-    `/collections/${PB_PRODUCTS_COLLECTION}/records`,
+    `/collections/${PB_COLLECTIONS.products}/records`,
     { params: { page, perPage, ...(filter ? { filter } : {}) } }
   )
 
@@ -46,14 +46,14 @@ export async function getProducts(params: ProductListParams = {}): Promise<{
 
 export async function getProduct(id: string): Promise<Product> {
   const { data } = await http.get<Product>(
-    `/collections/${PB_PRODUCTS_COLLECTION}/records/${encodeURIComponent(id)}`
+    `/collections/${PB_COLLECTIONS.products}/records/${encodeURIComponent(id)}`
   )
   return data
 }
 
 export async function createProduct(form: FormData): Promise<Product> {
   const { data } = await http.post<Product>(
-    `/collections/${PB_PRODUCTS_COLLECTION}/records`,
+    `/collections/${PB_COLLECTIONS.products}/records`,
     form,
     { headers: { 'Content-Type': 'multipart/form-data' } }
   )
@@ -62,7 +62,7 @@ export async function createProduct(form: FormData): Promise<Product> {
 
 export async function updateProduct(id: string, form: FormData): Promise<Product> {
   const { data } = await http.patch<Product>(
-    `/collections/${PB_PRODUCTS_COLLECTION}/records/${encodeURIComponent(id)}`,
+    `/collections/${PB_COLLECTIONS.products}/records/${encodeURIComponent(id)}`,
     form,
     { headers: { 'Content-Type': 'multipart/form-data' } }
   )
@@ -71,6 +71,6 @@ export async function updateProduct(id: string, form: FormData): Promise<Product
 
 export async function deleteProduct(id: string): Promise<void> {
   await http.delete(
-    `/collections/${PB_PRODUCTS_COLLECTION}/records/${encodeURIComponent(id)}`
+    `/collections/${PB_COLLECTIONS.products}/records/${encodeURIComponent(id)}`
   )
 }
