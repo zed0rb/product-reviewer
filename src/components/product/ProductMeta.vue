@@ -7,11 +7,15 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useCategoriesStore } from '@/stores/categories.store'
+import { useCategories } from '@/composables/useCategories'
 
 const props = defineProps<{ categoryId?: string; subcategoryId?: string }>()
-const cats = useCategoriesStore()
+const cats = useCategories()
 
-const categoryName = computed(() => cats.categories.find(c => c.id === props.categoryId)?.name)
-const subcategoryName = computed(() => cats.subcatsOf(props.categoryId || '').find(s => s.id === props.subcategoryId)?.name)
+const categoryName = computed(
+  () => cats.categories.value.find((c) => c.id === props.categoryId)?.name,
+)
+const subcategoryName = computed(
+  () => cats.subcatsOf(props.categoryId || '').find((s) => s.id === props.subcategoryId)?.name,
+)
 </script>
