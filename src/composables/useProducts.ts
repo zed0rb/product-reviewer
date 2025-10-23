@@ -82,11 +82,6 @@ export function useProducts() {
     t = window.setTimeout(() => { void fetchList() }, 300)
   })
 
-  watch([perPage, totalItems], () => {
-    const max = Math.max(1, Math.ceil(totalItems.value / Math.max(1, perPage.value)))
-    if (page.value > max) page.value = max
-  })
-
   onMounted(() => { void fetchList() })
 
   return {
