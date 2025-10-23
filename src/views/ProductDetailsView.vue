@@ -3,10 +3,7 @@
     <GoBack />
 
     <h1 class="title">{{ product.name }}</h1>
-    <ProductMeta
-      :category-id="product.category_id"
-      :subcategory-id="product.sub_category_id"
-    />
+    <ProductMeta :category-id="product.category_id" :subcategory-id="product.sub_category_id" />
 
     <div class="columns mt-3">
       <div class="column is-7">
@@ -50,7 +47,7 @@ async function load() {
   try {
     const id = String(route.params.id)
     product.value = await getProduct(id)
-  } catch (e) {
+  } catch {
     notifyError('Failed to load product')
     product.value = null
   }

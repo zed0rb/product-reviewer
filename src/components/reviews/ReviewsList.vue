@@ -9,15 +9,16 @@
       <article v-for="r in items" :key="r.id" class="media">
         <div class="media-content">
           <div class="content">
-            <p>
-              <strong>{{ r.user_id }}</strong>
-              <small class="ml-2">rating: {{ r.evualation }}/5</small>
-              <br />
-              {{ r.review }}
+            <p class="is-flex is-align-items-center is-justify-content-space-between">
+              <span>
+                <strong>{{ r.user_id }}</strong>
+              </span>
+              <span class="is-flex is-align-items-center">
+                <RatingStars :value="Number(r.evualation)" />
+                <span class="is-size-7 has-text-grey ml-1">{{ Number(r.evualation) }}/5</span>
+              </span>
             </p>
-            <p class="is-size-7 has-text-grey">
-              {{ new Date(r.created).toLocaleString() }}
-            </p>
+            <p>{{ r.review }}</p>
           </div>
         </div>
       </article>
@@ -33,11 +34,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch} from 'vue'
+import { ref, watch } from 'vue'
 import UiPagination from '@/components/ui/UiPagination.vue'
 import type { Review } from '@/types/reviews'
 import { listReviews } from '@/services/reviews.service'
 import { DEFAULT_PER_PAGE } from '@/config/pagination'
+import RatingStars from '@/components/ui/RatingStars.vue'
 
 const props = defineProps<{ productId: string }>()
 
