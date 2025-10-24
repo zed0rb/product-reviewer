@@ -1,5 +1,5 @@
 import type { NavigationGuardNext, RouteLocationNormalized } from 'vue-router'
-import { useProducts } from '@/composables/useProducts'
+import { getProduct } from '@/services/products.service'
 
 export async function productExistsGuard(
   to: RouteLocationNormalized,
@@ -10,13 +10,12 @@ export async function productExistsGuard(
   if (!id) return next({ name: 'not-found' })
 
   try {
-    const { fetchOne } = useProducts()
-    await fetchOne(id)
+    await getProduct(id)
     next()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (e: any) {
     const status = e?.response?.status
     if (status === 404) return next({ name: 'not-found' })
-    next(false)
+    next()
   }
 }
