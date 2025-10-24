@@ -45,9 +45,6 @@ const byCategory = computed<Record<string, Subcategory[]>>(() => {
 })
 
 function subcatsOf(categoryId?: string): Subcategory[] {
-  if (!initialized && !loading.value) {
-    void fetchAll()
-  }
   if (!categoryId) return []
   return byCategory.value[categoryId] || []
 }

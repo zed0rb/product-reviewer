@@ -2,7 +2,7 @@ import type { RouteRecordRaw } from 'vue-router'
 
 import ProductsListView from '@/views/ProductsListView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
-import { productExistsGuard } from './guards'
+
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -19,7 +19,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'product-details',
         component: () => import('@/views/ProductDetailsView.vue'),
         props: true,
-        beforeEnter: productExistsGuard
       },
     ],
   },
