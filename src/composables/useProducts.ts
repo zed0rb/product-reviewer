@@ -1,4 +1,4 @@
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { DEFAULT_PER_PAGE } from '@/config/pagination'
 import type { Product } from '@/types/products'
 import { getProducts, getProduct } from '@/services/products.service'
@@ -43,7 +43,6 @@ async function fetchList(): Promise<void> {
     items.value = []
     byId.value = {}
     totalItems.value = 0
-    throw e
   } finally {
     loading.value = false
   }
@@ -52,7 +51,6 @@ async function fetchList(): Promise<void> {
 async function fetchOne(id: string): Promise<Product> {
   const cached = byId.value[id]
   if (cached) return cached
-
   if (inFlight.has(id)) return inFlight.get(id)!
 
   loading.value = true
@@ -71,7 +69,6 @@ async function fetchOne(id: string): Promise<Product> {
       loading.value = false
     }
   })()
-
   inFlight.set(id, p)
   return p
 }
@@ -122,7 +119,6 @@ function ensureInit() {
   initialized = true
   void fetchList()
 }
-onMounted(ensureInit)
 
 export function useProducts() {
   ensureInit()
