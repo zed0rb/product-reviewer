@@ -30,8 +30,8 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import type { Product } from '@/types/products'
-import { getProduct } from '@/services/products.service'
 import { useNotifications } from '@/composables/useNotifications'
+import { useProducts } from '@/composables/useProducts'
 import ReviewsList from '@/components/reviews/ReviewsList.vue'
 import GoBack from '@/components/ui/GoBack.vue'
 import ProductMeta from '@/components/product/ProductMeta.vue'
@@ -40,18 +40,18 @@ import PdfList from '@/components/product/PdfList.vue'
 
 const route = useRoute()
 const { error: notifyError } = useNotifications()
+const { fetchOne } = useProducts()
 
 const product = ref<Product | null>(null)
 
 async function load() {
   try {
     const id = String(route.params.id)
-    product.value = await getProduct(id)
+    product.value = await fetchOne(id)
   } catch {
     notifyError('Failed to load product')
     product.value = null
   }
 }
-
 onMounted(load)
 </script>
