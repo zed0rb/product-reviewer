@@ -12,7 +12,7 @@ export async function listReviews(
   const filter = `product_id = "${productId}"`
   const { data } = await http.get<PBList<Review>>(
     `/collections/${PB_COLLECTIONS.reviews}/records`,
-    { params: { page, perPage, filter } }
+    { params: { page, perPage, filter, expand: 'user_id' } }
   )
   return {
     page: data?.page ?? page,

@@ -17,7 +17,7 @@
               <div class="content">
                 <p class="is-flex is-align-items-center is-justify-content-space-between">
                   <span
-                    ><strong>{{ r.user_id }}</strong></span
+                    ><strong>{{ r.expand?.user_id?.name }}</strong></span
                   >
                   <span class="is-flex is-align-items-center">
                     <RatingStars :value="Number(r.evualation)" />
