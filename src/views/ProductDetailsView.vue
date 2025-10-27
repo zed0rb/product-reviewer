@@ -13,8 +13,7 @@
         <template v-if="product">
           <h1 class="title">{{ product.name }}</h1>
           <ProductMeta
-            :category-id="product.category_id"
-            :subcategory-id="product.sub_category_id"
+            :product="product"
           />
 
           <div class="columns mt-3">

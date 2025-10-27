@@ -10,7 +10,9 @@ export type ProductListParams = {
   perPage?: number
 }
 
-function esc(q: string) { return q.trim().replace(/"/g, '\\"') }
+function esc(q: string) {
+  return q.trim().replace(/"/g, '\\"')
+}
 
 function buildFilter({ search, categoryId, subcategoryId }: ProductListParams): string | undefined {
   const parts: string[] = []
@@ -19,22 +21,30 @@ function buildFilter({ search, categoryId, subcategoryId }: ProductListParams): 
     parts.push(`(name ~ "${s}" || short_description ~ "${s}" || description ~ "${s}")`)
   }
   if (categoryId && categoryId.trim()) parts.push(`(category_id = "${esc(categoryId)}")`)
-  if (subcategoryId && subcategoryId.trim()) parts.push(`(sub_category_id = "${esc(subcategoryId)}")`)
+  if (subcategoryId && subcategoryId.trim())
+    parts.push(`(sub_category_id = "${esc(subcategoryId)}")`)
   return parts.length ? parts.join(' && ') : undefined
 }
 
+const EXPAND_REL = 'category_id, sub_category_id'
+
 export async function getProducts(params: ProductListParams = {}): Promise<{
-  items: Product[]; page: number; perPage: number; totalItems: number
+  items: Product[]
+  page: number
+  perPage: number
+  totalItems: number
 }> {
   const { page = 1, perPage = 10 } = params
   const filter = buildFilter(params)
 
   const { data } = await http.get<{
-    page: number; perPage: number; totalItems: number; items: Product[]
-  }>(
-    `/collections/${PB_COLLECTIONS.products}/records`,
-    { params: { page, perPage, ...(filter ? { filter } : {}) } }
-  )
+    page: number
+    perPage: number
+    totalItems: number
+    items: Product[]
+  }>(`/collections/${PB_COLLECTIONS.products}/records`, {
+    params: { page, perPage, expand: EXPAND_REL, ...(filter ? { filter } : {}) },
+  })
 
   return {
     items: Array.isArray(data?.items) ? data.items : [],
@@ -46,7 +56,8 @@ export async function getProducts(params: ProductListParams = {}): Promise<{
 
 export async function getProduct(id: string): Promise<Product> {
   const { data } = await http.get<Product>(
-    `/collections/${PB_COLLECTIONS.products}/records/${encodeURIComponent(id)}`
+    `/collections/${PB_COLLECTIONS.products}/records/${encodeURIComponent(id)}`,
+    { params: { expand: EXPAND_REL } },
   )
   return data
 }
@@ -55,7 +66,7 @@ export async function createProduct(form: FormData): Promise<Product> {
   const { data } = await http.post<Product>(
     `/collections/${PB_COLLECTIONS.products}/records`,
     form,
-    { headers: { 'Content-Type': 'multipart/form-data' } }
+    { headers: { 'Content-Type': 'multipart/form-data' } },
   )
   return data
 }
@@ -64,13 +75,11 @@ export async function updateProduct(id: string, form: FormData): Promise<Product
   const { data } = await http.patch<Product>(
     `/collections/${PB_COLLECTIONS.products}/records/${encodeURIComponent(id)}`,
     form,
-    { headers: { 'Content-Type': 'multipart/form-data' } }
+    { headers: { 'Content-Type': 'multipart/form-data' } },
   )
   return data
 }
 
 export async function deleteProduct(id: string): Promise<void> {
-  await http.delete(
-    `/collections/${PB_COLLECTIONS.products}/records/${encodeURIComponent(id)}`
-  )
+  await http.delete(`/collections/${PB_COLLECTIONS.products}/records/${encodeURIComponent(id)}`)
 }

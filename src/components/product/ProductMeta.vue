@@ -8,14 +8,30 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useCategories } from '@/composables/useCategories'
+import type { Product } from '@/types/products'
 
-const props = defineProps<{ categoryId?: string; subcategoryId?: string }>()
+const props = defineProps<{ product?: Product; categoryId?: string; subcategoryId?: string }>()
 const cats = useCategories()
 
-const categoryName = computed(
-  () => cats.categories.value.find((c) => c.id === props.categoryId)?.name,
+const expandedCategoryName = computed(
+  () => props.product?.expand?.category_id && props.product.expand.category_id.name,
 )
+const expandedSubcategoryName = computed(
+  () => props.product?.expand?.sub_category_id && props.product.expand.sub_category_id.name,
+)
+
+const categoryName = computed(
+  () =>
+    expandedCategoryName.value ??
+    cats.categories.value.find((c) => c.id === (props.product?.category_id ?? props.categoryId))
+      ?.name,
+)
+
 const subcategoryName = computed(
-  () => cats.subcatsOf(props.categoryId || '').find((s) => s.id === props.subcategoryId)?.name,
+  () =>
+    expandedSubcategoryName.value ??
+    cats
+      .subcatsOf(props.product?.category_id ?? props.categoryId)
+      ?.find((s) => s.id === (props.product?.sub_category_id ?? props.subcategoryId))?.name,
 )
 </script>
