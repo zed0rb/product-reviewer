@@ -3,6 +3,7 @@ import type { RouteRecordRaw } from 'vue-router'
 import ProductsListView from '@/views/ProductsListView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 
+
 export const routes: RouteRecordRaw[] = [
   {
     path: '/products',

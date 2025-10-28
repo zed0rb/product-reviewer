@@ -1,3 +1,5 @@
+import type { Category, Subcategory } from '@/types/categories'
+
 export interface Product {
   id: string
   name: string
@@ -10,4 +12,9 @@ export interface Product {
   sub_category_id?: string
   created: string
   updated: string
+  expand?: {
+    category_id?: Category
+    sub_category_id?: Subcategory
+    [k: string]: unknown
+  }
 }
