@@ -1,7 +1,7 @@
-// src/services/auth.service.ts
 import { http } from './http'
 import type { AuthResponse } from '@/types/auth'
 import { findEmailByIdentity } from './users.service'
+import { isAxiosError } from 'axios'
 
 export function setAuthHeader(token?: string) {
   if (token) http.defaults.headers.common.Authorization = `Bearer ${token}`
@@ -12,19 +12,22 @@ export async function loginWithPassword(identity: string, password: string): Pro
   const resolved = await findEmailByIdentity(identity)
 
   try {
-    const { data } = await http.post<AuthResponse>(
-      `/collections/users/auth-with-password`,
-      { identity: resolved, password },
-    )
+    const { data } = await http.post<AuthResponse>(`/collections/users/auth-with-password`, {
+      identity: resolved,
+      password,
+    })
     return data
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } catch (e: any) {
-    const serverMsg: string | undefined = e?.response?.data?.message
-    const friendly =
-      serverMsg && serverMsg.toLowerCase().includes('verify')
-        ? serverMsg
-        : 'Invalid email/name or password.'
-    throw new Error(friendly)
+  } catch (err: unknown) {
+    if (isAxiosError(err)) {
+      if (!err.response) throw new Error('Can’t reach server. Please try again.')
+      const status = err.response.status ?? 0
+      if (status >= 500) throw new Error('Server error. Please try again.')
+
+      const serverMsg = (err.response.data as { message?: string } | undefined)?.message ?? ''
+      if (serverMsg.toLowerCase().includes('verify')) throw new Error(serverMsg)
+      throw new Error('Invalid email/name or password.')
+    }
+    throw new Error('Login failed. Please try again.')
   }
 }
 
@@ -36,9 +39,18 @@ export type RegisterInput = {
 }
 
 export async function registerUser(input: RegisterInput): Promise<{ id: string }> {
-  const payload = { ...input, role: 'user' as const }
-  const { data } = await http.post<{ id: string }>(`/collections/users/records`, payload)
-  return data
+  try {
+    const payload = { ...input, role: 'user' as const }
+    const { data } = await http.post<{ id: string }>(`/collections/users/records`, payload)
+    return data
+  } catch (err) {
+    if (isAxiosError(err)) {
+      if (!err.response) throw new Error('Can’t reach server. Please try again.')
+      if ((err.response.status ?? 0) >= 500) throw new Error('Server error. Please try again.')
+      throw err
+    }
+    throw new Error('Failed to create account.')
+  }
 }
 
 export async function confirmVerification(token: string): Promise<void> {
