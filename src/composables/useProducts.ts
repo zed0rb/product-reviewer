@@ -120,6 +120,17 @@ function ensureInit() {
   void fetchList()
 }
 
+function removeLocal(id: string) {
+  delete byId.value[id]
+  const idx = items.value.findIndex(p => p.id === id)
+  if (idx !== -1) items.value.splice(idx, 1)
+  if (totalItems.value > 0) totalItems.value -= 1
+}
+
+async function refresh(): Promise<void> {
+  await fetchList()
+}
+
 export function useProducts() {
   ensureInit()
   return {
@@ -142,5 +153,7 @@ export function useProducts() {
     setPage,
     setPerPage,
     clearFilters,
+    removeLocal,
+    refresh,
   }
 }
