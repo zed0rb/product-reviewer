@@ -1,4 +1,3 @@
-<!-- ui/UiModal-->
 <template>
   <div
     class="modal"

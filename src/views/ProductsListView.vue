@@ -1,4 +1,3 @@
-<!-- Views/ProductListView-->
 <template>
   <section class="section">
     <h1 class="title">Products</h1>
@@ -22,11 +21,21 @@
       v-model:subcategoryId="subcategoryId"
     />
 
-    <AsyncBlock :loading="loading || cats.loading.value" :error="error || cats.error.value || null" title="Failed to load products" :onRetry="onRetry">
+    <AsyncBlock
+      :loading="loading || cats.loading.value"
+      :error="error || cats.error.value || null"
+      title="Failed to load products"
+      :onRetry="onRetry"
+    >
       <ProductGrid :products="items" />
     </AsyncBlock>
 
-    <UiPagination class="mt-4" v-model:page="page" v-model:perPage="perPage" :total-items="totalItems" />
+    <UiPagination
+      class="mt-4"
+      v-model:page="page"
+      v-model:perPage="perPage"
+      :total-items="totalItems"
+    />
 
     <Modal v-model:open="showCreate" title="Create product">
       <ProductForm mode="create" @submit="submitCreate" @cancel="showCreate = false" />
@@ -50,7 +59,16 @@ import ProductForm from '@/components/products/ProductForm.vue'
 import { createProduct } from '@/services/products.service'
 
 const {
-  items, loading, error, q, categoryId, subcategoryId, page, perPage, totalItems, fetchList,
+  items,
+  loading,
+  error,
+  q,
+  categoryId,
+  subcategoryId,
+  page,
+  perPage,
+  totalItems,
+  fetchList,
 } = useProducts()
 const cats = useCategories()
 const { error: notifyError, success } = useNotifications()
@@ -58,7 +76,11 @@ const auth = useAuthStore()
 const showCreate = ref(false)
 
 onMounted(async () => {
-  try { await cats.fetchAll() } catch (e) { notifyError((e as Error).message) }
+  try {
+    await cats.fetchAll()
+  } catch (e) {
+    notifyError((e as Error).message)
+  }
 })
 
 async function onRetry() {

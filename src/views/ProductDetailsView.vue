@@ -1,4 +1,3 @@
-<!-- src/views/ProductDetailsView.vue -->
 <template>
   <section class="section">
     <GoBack />
@@ -16,7 +15,9 @@
             <h1 class="title">{{ product.name }}</h1>
             <div v-if="auth.isAdmin" class="buttons">
               <button class="button" type="button" @click="showEdit = true">Update product</button>
-              <button class="button is-danger" type="button" @click="showDelete = true">Delete product</button>
+              <button class="button is-danger" type="button" @click="showDelete = true">
+                Delete product
+              </button>
             </div>
           </div>
 
@@ -70,7 +71,10 @@ import { useAuthStore } from '@/stores/auth.store'
 import Modal from '@/components/ui/UiModal.vue'
 import ProductForm from '@/components/products/ProductForm.vue'
 import ProductDeleteConfirm from '@/components/products/ProductDeleteConfirm.vue'
-import { updateProduct as apiUpdateProduct, deleteProduct as apiDeleteProduct } from '@/services/products.service'
+import {
+  updateProduct as apiUpdateProduct,
+  deleteProduct as apiDeleteProduct,
+} from '@/services/products.service'
 import GoBack from '@/components/ui/GoBack.vue'
 import ProductMeta from '@/components/product/ProductMeta.vue'
 import ImageCarousel from '@/components/product/ImageCarousel.vue'
@@ -112,17 +116,10 @@ async function load() {
 async function submitUpdate(fd: FormData) {
   if (!product.value) return
   try {
-    // use API response as the source of truth to avoid stale cache
     const updated = await apiUpdateProduct(product.value.id, fd)
-
-    // update local detail
     product.value = updated
-
-    // update cache map
     byId.value[updated.id] = updated
-
-    // update list array (if present)
-    const idx = items.value.findIndex(p => p.id === updated.id)
+    const idx = items.value.findIndex((p) => p.id === updated.id)
     if (idx !== -1) items.value[idx] = updated
 
     success('Product updated.')

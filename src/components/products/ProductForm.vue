@@ -1,4 +1,3 @@
-<!-- src/components/products/ProductForm.vue -->
 <template>
   <form @submit.prevent="onSubmit" novalidate>
     <!-- Name -->
@@ -43,7 +42,13 @@
     <!-- Description -->
     <div class="field">
       <label class="label is-size-7 has-text-weight-normal">Description</label>
-      <Field as="textarea" rows="4" name="description" class="textarea" placeholder="Full description" />
+      <Field
+        as="textarea"
+        rows="4"
+        name="description"
+        class="textarea"
+        placeholder="Full description"
+      />
       <p class="help is-danger"><ErrorMessage name="description" /></p>
     </div>
 
@@ -54,9 +59,17 @@
       </label>
       <div class="file has-name is-fullwidth">
         <label class="file-label">
-          <input class="file-input" name="cover_image" type="file" :accept="ACCEPT_IMAGES" @change="onFile('cover_image', $event)" />
+          <input
+            class="file-input"
+            name="cover_image"
+            type="file"
+            :accept="ACCEPT_IMAGES"
+            @change="onFile('cover_image', $event)"
+          />
           <span class="file-cta"><span class="file-label">Choose cover…</span></span>
-          <span class="file-name">{{ (values.cover_image?.item(0)?.name) || 'No file selected' }}</span>
+          <span class="file-name">{{
+            values.cover_image?.item(0)?.name || 'No file selected'
+          }}</span>
         </label>
       </div>
       <ErrorMessage name="cover_image" v-slot="{ message }">
@@ -69,9 +82,18 @@
       <label class="label is-size-7 has-text-weight-normal">Extra images (optional)</label>
       <div class="file has-name is-fullwidth">
         <label class="file-label">
-          <input class="file-input" name="images" type="file" :accept="ACCEPT_IMAGES" multiple @change="onFile('images', $event)" />
+          <input
+            class="file-input"
+            name="images"
+            type="file"
+            :accept="ACCEPT_IMAGES"
+            multiple
+            @change="onFile('images', $event)"
+          />
           <span class="file-cta"><span class="file-label">Choose images…</span></span>
-          <span class="file-name">{{ values.images?.length ? `${values.images.length} file(s) selected` : 'No files selected' }}</span>
+          <span class="file-name">{{
+            values.images?.length ? `${values.images.length} file(s) selected` : 'No files selected'
+          }}</span>
         </label>
       </div>
       <p class="help is-danger"><ErrorMessage name="images" /></p>
@@ -82,9 +104,18 @@
       <label class="label is-size-7 has-text-weight-normal">Additional files (PDF only)</label>
       <div class="file has-name is-fullwidth">
         <label class="file-label">
-          <input class="file-input" name="files" type="file" :accept="ACCEPT_PDFS" multiple @change="onFile('files', $event)" />
+          <input
+            class="file-input"
+            name="files"
+            type="file"
+            :accept="ACCEPT_PDFS"
+            multiple
+            @change="onFile('files', $event)"
+          />
           <span class="file-cta"><span class="file-label">Choose PDFs…</span></span>
-          <span class="file-name">{{ values.files?.length ? `${values.files.length} file(s) selected` : 'No files selected' }}</span>
+          <span class="file-name">{{
+            values.files?.length ? `${values.files.length} file(s) selected` : 'No files selected'
+          }}</span>
         </label>
       </div>
       <p class="help is-danger"><ErrorMessage name="files" /></p>
@@ -93,7 +124,12 @@
     <!-- Actions -->
     <div class="is-flex is-justify-content-flex-end mt-3">
       <button class="button is-light mr-2" type="button" @click="$emit('cancel')">Cancel</button>
-      <button class="button is-primary" type="submit" :class="{ 'is-loading': isSubmitting }" :disabled="isSubmitting || isValidating">
+      <button
+        class="button is-primary"
+        type="submit"
+        :class="{ 'is-loading': isSubmitting }"
+        :disabled="isSubmitting || isValidating"
+      >
         {{ isCreate ? 'Create' : 'Update' }}
       </button>
     </div>
@@ -152,7 +188,12 @@ const {
 
 const subcats = computed(() => cats.subcatsOf(values.category_id))
 
-watch(() => values.category_id, () => { setFieldValue('sub_category_id', '') })
+watch(
+  () => values.category_id,
+  () => {
+    setFieldValue('sub_category_id', '')
+  },
+)
 
 let coverTouched = false
 function onFile(field: FileField, e: Event) {
@@ -162,10 +203,13 @@ function onFile(field: FileField, e: Event) {
   void validateField(field)
 }
 
-// fetch categories if empty (handles direct-refresh on details page)
 onMounted(async () => {
   if (!categories.value.length && !cats.loading.value) {
-    try { await cats.fetchAll() } catch { /* leave selects disabled; Async UI shows parent errors */ }
+    try {
+      await cats.fetchAll()
+    } catch {
+      /* leave selects disabled; Async UI shows parent errors */
+    }
   }
 })
 
@@ -178,8 +222,8 @@ function makeFormData(v: Values): FormData {
   fd.set('description', v.description.trim())
   const cover = v.cover_image?.item(0)
   if (cover) fd.set('cover_image', cover)
-  if (v.images?.length) Array.from(v.images).forEach(f => fd.append('images', f))
-  if (v.files?.length) Array.from(v.files).forEach(f => fd.append('files', f))
+  if (v.images?.length) Array.from(v.images).forEach((f) => fd.append('images', f))
+  if (v.files?.length) Array.from(v.files).forEach((f) => fd.append('files', f))
   return fd
 }
 
