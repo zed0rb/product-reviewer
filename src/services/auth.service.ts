@@ -1,6 +1,5 @@
 import { http } from './http'
 import type { AuthResponse } from '@/types/auth'
-import { findEmailByIdentity } from './users.service'
 import { isAxiosError } from 'axios'
 
 export function setAuthHeader(token?: string) {
@@ -9,20 +8,19 @@ export function setAuthHeader(token?: string) {
 }
 
 export async function loginWithPassword(identity: string, password: string): Promise<AuthResponse> {
-  const resolved = await findEmailByIdentity(identity)
+  const trimmed = (identity ?? '').trim()
+  if (!trimmed) throw new Error('Email or name is required')
 
   try {
-    const { data } = await http.post<AuthResponse>(`/collections/users/auth-with-password`, {
-      identity: resolved,
-      password,
-    })
+    const { data } = await http.post<AuthResponse>(
+      `/collections/users/auth-with-password`,
+      { identity: trimmed, password },
+    )
     return data
   } catch (err: unknown) {
     if (isAxiosError(err)) {
       if (!err.response) throw new Error('Can’t reach server. Please try again.')
-      const status = err.response.status ?? 0
-      if (status >= 500) throw new Error('Server error. Please try again.')
-
+      if ((err.response.status ?? 0) >= 500) throw new Error('Server error. Please try again.')
       const serverMsg = (err.response.data as { message?: string } | undefined)?.message ?? ''
       if (serverMsg.toLowerCase().includes('verify')) throw new Error(serverMsg)
       throw new Error('Invalid email/name or password.')
@@ -47,7 +45,7 @@ export async function registerUser(input: RegisterInput): Promise<{ id: string }
     if (isAxiosError(err)) {
       if (!err.response) throw new Error('Can’t reach server. Please try again.')
       if ((err.response.status ?? 0) >= 500) throw new Error('Server error. Please try again.')
-      throw err
+      throw err // let views map 4xx field errors
     }
     throw new Error('Failed to create account.')
   }
