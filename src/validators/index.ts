@@ -12,7 +12,7 @@ async function cached(key: string, fn: (v: string) => Promise<boolean>, v: strin
 
 async function emailAvailable(email: string): Promise<boolean> {
   const value = (email ?? '').trim()
-  if (!value) return false
+  if (!value) return true
   try {
     const { data } = await http.get(`/collections/users/records`, {
       params: { page: 1, perPage: 1, filter: `email = "${esc(value)}"`, fields: 'id' },
@@ -26,7 +26,7 @@ async function emailAvailable(email: string): Promise<boolean> {
 
 async function nameAvailable(name: string): Promise<boolean> {
   const value = (name ?? '').trim()
-  if (!value) return false
+  if (!value) return true
   try {
     const { data } = await http.get(`/collections/users/records`, {
       params: { page: 1, perPage: 1, filter: `name = "${esc(value)}"`, fields: 'id' },

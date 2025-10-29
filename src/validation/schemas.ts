@@ -10,15 +10,16 @@ const emailRule = yup
 
 const nameRule = yup
   .string()
+  .transform(v => (typeof v === 'string' ? v.trim() : ''))
   .required('Name is required')
-  .max(80, 'Max 80 characters')
+  .max(255, 'Max 255 characters')
   .test('unique-name', 'Name is already taken', validateUniqueName)
 
 const passwordRule = yup
   .string()
   .required('Password is required')
   .test('pw-min', 'Password must be at least 8 characters', (v) => validatePasswordMinLength(v, 8))
-  .max(100, 'Max 100 characters')
+  .max(71, 'Max 71 characters')
 
 export const registerSchema = yup.object({
   email: emailRule,

@@ -1,3 +1,4 @@
+<!-- src/views/LoginView.vue -->
 <template>
   <section class="section">
     <div class="container">
@@ -10,7 +11,7 @@
               <div class="message-body">{{ formError }}</div>
             </article>
 
-            <form @submit.prevent="onSubmit" novalidate>
+            <form @submit.prevent="onSubmit" @input="onFormInput" novalidate>
               <AuthFormField
                 name="identity"
                 label="Email or name"
@@ -57,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useForm } from 'vee-validate'
 import AuthFormField from '@/components/auth/AuthFormField.vue'
@@ -69,23 +70,14 @@ const auth = useAuthStore()
 const isSubmitting = ref(false)
 const formError = ref('')
 
-const { handleSubmit, resetForm, values } = useForm<LoginForm>({
+const { handleSubmit, resetForm } = useForm<LoginForm>({
   validationSchema: loginSchema,
   initialValues: { identity: '', password: '' },
 })
 
-watch(
-  () => values.identity,
-  () => {
-    formError.value = ''
-  },
-)
-watch(
-  () => values.password,
-  () => {
-    formError.value = ''
-  },
-)
+function onFormInput() {
+  if (formError.value) formError.value = ''
+}
 
 const onSubmit = handleSubmit(async (vals) => {
   formError.value = ''
@@ -94,9 +86,8 @@ const onSubmit = handleSubmit(async (vals) => {
     await auth.login(vals.identity, vals.password)
     resetForm()
     router.push({ name: 'products' })
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } catch (e: any) {
-    formError.value = e?.message
+  } catch (err: unknown) {
+    formError.value = (err instanceof Error && err.message) || 'Invalid email/name or password.'
   } finally {
     isSubmitting.value = false
   }
