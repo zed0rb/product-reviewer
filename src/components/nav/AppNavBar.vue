@@ -31,38 +31,57 @@
           <span class="icon-emoji" aria-hidden="true">🏷️</span>
           <span>Categories</span>
         </router-link>
-      -->
+        -->
       </div>
-     <!-- 
       <div class="navbar-end">
         <div class="navbar-item">
           <div class="buttons">
-            <router-link to="/me" class="button">
+            <!--<router-link to="/me" class="button">
               <span class="icon-emoji" aria-hidden="true">👤</span>
               <span>Me</span>
-            </router-link>
-            <router-link to="/login" class="button is-light">
-              <span class="icon-emoji" aria-hidden="true">🔑</span>
-              <span>Log in</span>
-            </router-link>
-            <router-link to="/register" class="button is-primary">
-              <span class="icon-emoji" aria-hidden="true">✨</span>
-              <strong>Sign up</strong>
-            </router-link>
+            </router-link> -->
+            <template v-if="!isAuth">
+              <router-link to="/login" class="button is-light">
+                <span class="icon-emoji" aria-hidden="true">🔑</span>
+                <span>Log in</span>
+              </router-link>
+              <router-link to="/register" class="button is-primary">
+                <span class="icon-emoji" aria-hidden="true">✨</span>
+                <strong>Sign up</strong>
+              </router-link>
+            </template>
+            <template v-else>
+              <button class="button" type="button" @click="onLogout">
+                <span class="icon-emoji" aria-hidden="true">🚪</span>
+                <span>Log out</span>
+              </button>
+            </template>
           </div>
         </div>
-      </div>  -->
+      </div>
     </div>
   </nav>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
-const burgerOpen = ref(false)
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
+import { useAuthStore } from '@/stores/auth.store'
 
+const burgerOpen = ref(false)
 const onResize = () => { if (window.innerWidth >= 1024) burgerOpen.value = false }
 onMounted(() => window.addEventListener('resize', onResize))
 onBeforeUnmount(() => window.removeEventListener('resize', onResize))
+
+const auth = useAuthStore()
+// why: ensure correct initial auth UI (prevents Login/Register flash on reload)
+onMounted(() => { void auth.initFromStorage() })
+
+const isAuth = computed(() => auth.isAuthenticated)
+
+function onLogout() {
+  // why: silent UX per requirement (no notifications)
+  auth.logout()
+}
 </script>
 
 <style scoped>
