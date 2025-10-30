@@ -1,11 +1,13 @@
 <template>
   <form @submit.prevent="onSubmit" novalidate>
+    <!-- Name -->
     <div class="field">
       <label class="label is-size-7 has-text-weight-normal">Name</label>
       <Field name="name" class="input" type="text" placeholder="Product name" />
       <p class="help is-danger"><ErrorMessage name="name" /></p>
     </div>
 
+    <!-- Category / Sub-category -->
     <div class="field">
       <CategoryFilter
         :categories="categories"
@@ -19,114 +21,64 @@
       <p class="help is-danger"><ErrorMessage name="category_id" /></p>
     </div>
 
+    <!-- Short description -->
     <div class="field">
       <label class="label is-size-7 has-text-weight-normal">Short description</label>
       <Field name="short_description" class="input" type="text" placeholder="Short summary" />
       <p class="help is-danger"><ErrorMessage name="short_description" /></p>
     </div>
 
+    <!-- Description -->
     <div class="field">
       <label class="label is-size-7 has-text-weight-normal">Description</label>
-      <Field
-        as="textarea"
-        rows="4"
-        name="description"
-        class="textarea"
-        placeholder="Full description"
-      />
+      <Field as="textarea" rows="4" name="description" class="textarea" placeholder="Full description" />
       <p class="help is-danger"><ErrorMessage name="description" /></p>
     </div>
 
-    <div class="field">
-      <label class="label is-size-7 has-text-weight-normal">
-        Cover image {{ isCreate ? '(required)' : '(leave empty to keep existing)' }}
-      </label>
-      <div class="file has-name is-fullwidth">
-        <label class="file-label">
-          <input class="file-input" type="file" accept="image/*" @change="onCoverChange" />
-          <span class="file-cta"
-            ><span class="file-icon">📁</span><span class="file-label">Choose a cover…</span></span
-          >
-          <span class="file-name">{{
-            coverFileName || (isCreate ? 'No file selected' : 'Keep current')
-          }}</span>
-        </label>
-      </div>
-      <p class="help is-danger"><ErrorMessage name="cover_image" /></p>
-      <p v-if="!isCreate && product?.cover_image" class="help">
-        Current: <code>{{ product.cover_image }}</code>
-      </p>
-    </div>
+    <!-- Cover -->
+    <FileField
+      :label="`Cover image ${isCreate ? '(required)' : '(leave empty to keep existing)'}`"
+      accept="image/*"
+      :fileName="coverFileName"
+      cta="Choose a cover…"
+      :fallback="isCreate ? 'No file selected' : 'Keep current'"
+      :footnote="!isCreate && product?.cover_image ? product.cover_image : ''"
+      @change="onCoverChange"
+    >
+      <template #error><ErrorMessage name="cover_image" /></template>
+    </FileField>
 
-    <div class="field">
-      <label class="label is-size-7 has-text-weight-normal">Extra images (optional)</label>
+    <!-- Images -->
+    <FilesField
+      label="Extra images (optional)"
+      accept="image/*"
+      icon="🖼️"
+      cta="Add images…"
+      fallback="No new images selected"
+      :keptNames="imagesKept"
+      :newFiles="imagesNew"
+      @add="onAddImages"
+      @removeKept="images.removeKept"
+      @removeNew="images.removeNew"
+    >
+      <template #error><ErrorMessage name="images" /></template>
+    </FilesField>
 
-      <div v-if="!isCreate && keptImages.length" class="tags mb-2">
-        <span v-for="(img, i) in keptImages" :key="`keep-${i}`" class="tag is-light is-medium">
-          <span class="mr-1">{{ img }}</span>
-          <button class="delete" type="button" @click="removeKeptImage(i)" />
-        </span>
-      </div>
-
-      <div v-if="newImages.length" class="tags mb-2">
-        <span v-for="(f, i) in newImages" :key="`new-${i}`" class="tag is-info is-light is-medium">
-          <span class="mr-1">{{ f.name }}</span>
-          <button class="delete" type="button" @click="removeNewImage(i)" />
-        </span>
-      </div>
-
-      <div class="file has-name is-fullwidth">
-        <label class="file-label">
-          <input class="file-input" type="file" accept="image/*" multiple @change="onAddImages" />
-          <span class="file-cta"
-            ><span class="file-icon">🖼️</span><span class="file-label">Add images…</span></span
-          >
-          <span class="file-name">{{
-            newImages.length ? `${newImages.length} new selected` : 'No new images selected'
-          }}</span>
-        </label>
-      </div>
-      <p class="help is-danger"><ErrorMessage name="images" /></p>
-    </div>
-
-    <div class="field">
-      <label class="label is-size-7 has-text-weight-normal">Additional files (PDF only)</label>
-
-      <div v-if="!isCreate && keptFiles.length" class="tags mb-2">
-        <span v-for="(file, i) in keptFiles" :key="`keepf-${i}`" class="tag is-light is-medium">
-          <span class="mr-1">{{ file }}</span>
-          <button class="delete" type="button" @click="removeKeptFile(i)" />
-        </span>
-      </div>
-
-      <div v-if="newFiles.length" class="tags mb-2">
-        <span v-for="(f, i) in newFiles" :key="`newf-${i}`" class="tag is-info is-light is-medium">
-          <span class="mr-1">{{ f.name }}</span>
-          <button class="delete" type="button" @click="removeNewFile(i)" />
-        </span>
-      </div>
-
-      <div class="file has-name is-fullwidth">
-        <label class="file-label">
-          <input
-            class="file-input"
-            type="file"
-            accept="application/pdf"
-            multiple
-            @change="onAddFiles"
-          />
-          <span class="file-cta"
-            ><span class="file-icon">📄</span><span class="file-label">Add PDFs…</span></span
-          >
-          <span class="file-name">{{
-            newFiles.length
-              ? `${newFiles.length} PDF${newFiles.length > 1 ? 's' : ''} selected`
-              : 'No new PDFs selected'
-          }}</span>
-        </label>
-      </div>
-      <p class="help is-danger"><ErrorMessage name="files" /></p>
-    </div>
+    <!-- PDFs -->
+    <FilesField
+      label="Additional files (PDF only)"
+      accept="application/pdf"
+      icon="📄"
+      cta="Add PDFs…"
+      fallback="No new PDFs selected"
+      :keptNames="filesKept"
+      :newFiles="filesNew"
+      @add="onAddFiles"
+      @removeKept="files.removeKept"
+      @removeNew="files.removeNew"
+    >
+      <template #error><ErrorMessage name="files" /></template>
+    </FilesField>
 
     <div class="is-flex is-justify-content-flex-end mt-3">
       <button class="button is-light mr-2" type="button" @click="$emit('cancel')">Cancel</button>
@@ -138,11 +90,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { Field, ErrorMessage, useForm } from 'vee-validate'
 import CategoryFilter from '@/components/products/CategoryFilter.vue'
+import FileField from '@/components/forms/FileField.vue'
+import FilesField from '@/components/forms/FilesField.vue'
 import type { Product } from '@/types/products'
 import { useCategories } from '@/composables/useCategories'
+import { usePBErrorMapping } from '@/composables/usePBErrorMapping'
+import { useProductAssets } from '@/composables/useProductAssets'
 import {
   createProductSchema,
   updateProductSchema,
@@ -152,13 +108,10 @@ import {
 
 const MAX_IMAGES = 5
 
-const props = withDefaults(
-  defineProps<{
-    mode: 'create' | 'update'
-    product?: Product | null
-  }>(),
-  { mode: 'create', product: null },
-)
+const props = withDefaults(defineProps<{
+  mode: 'create' | 'update'
+  product?: Product | null
+}>(), { mode: 'create', product: null })
 
 const emit = defineEmits<{ (e: 'submit', data: FormData): void; (e: 'cancel'): void }>()
 const isCreate = computed(() => props.mode === 'create')
@@ -166,15 +119,8 @@ const isCreate = computed(() => props.mode === 'create')
 const cats = useCategories()
 const categories = cats.categories
 const catsError = computed(() => cats.error.value || '')
-
 onMounted(async () => {
-  if (!categories.value.length) {
-    try {
-      await cats.fetchAll()
-    } catch {
-      /* surface via catsError */
-    }
-  }
+  if (!categories.value.length) { try { await cats.fetchAll() } catch { /* surfaced via catsError */ } }
 })
 
 type Values = (ProductCreateValues & ProductUpdateValues) & {
@@ -183,91 +129,78 @@ type Values = (ProductCreateValues & ProductUpdateValues) & {
   files?: FileList | undefined
 }
 
-const { handleSubmit, setFieldValue, setFieldError, values, isSubmitting, validateField } =
-  useForm<Values>({
-    validationSchema: computed(() => (isCreate.value ? createProductSchema : updateProductSchema)),
-    initialValues: {
-      name: props.product?.name ?? '',
-      category_id: props.product?.category_id ?? '',
-      sub_category_id: props.product?.sub_category_id ?? '',
-      short_description: props.product?.short_description ?? '',
-      description: props.product?.description ?? '',
-      cover_image: undefined,
-      images: undefined,
-      files: undefined,
-    },
-  })
+const {
+  handleSubmit,
+  setFieldValue,
+  setFieldError,
+  validateField,
+  values,
+  isSubmitting,
+} = useForm<Values>({
+  validationSchema: computed(() => (isCreate.value ? createProductSchema : updateProductSchema)),
+  initialValues: {
+    name: props.product?.name ?? '',
+    category_id: props.product?.category_id ?? '',
+    sub_category_id: props.product?.sub_category_id ?? '',
+    short_description: props.product?.short_description ?? '',
+    description: props.product?.description ?? '',
+    cover_image: undefined,
+    images: undefined,
+    files: undefined,
+  },
+})
+
+/* Adapters to avoid TS variance issues with vee-validate generics */
+const setAnyFieldValue = (name: string, value: unknown, shouldValidate?: boolean) =>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  setFieldValue(name as any, value as any, shouldValidate as any)
+const setAnyFieldError = (name: string, message: string) =>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  setFieldError(name as any, message as any)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const validateAnyField = (name: string) => validateField(name as any)
 
 const subcats = computed(() => cats.subcatsOf(values.category_id))
-
 function onPickCategory(id: string) {
-  setFieldValue('category_id', id, true)
-  // why: force-clear subcat immediately whenever category changes
-  setFieldValue('sub_category_id', '', true)
+  setAnyFieldValue('category_id', id, true)
+  setAnyFieldValue('sub_category_id', '', true)
 }
-
 function onPickSubcategory(id: string) {
-  if (id && !subcats.value.some((s) => s.id === id)) {
-    setFieldValue('sub_category_id', '', true)
+  if (id && !subcats.value.some(s => s.id === id)) {
+    setAnyFieldValue('sub_category_id', '', true)
   } else {
-    setFieldValue('sub_category_id', id, true)
+    setAnyFieldValue('sub_category_id', id, true)
   }
 }
 
-const keptImages = ref<string[]>(props.product?.images ?? [])
-const newImages = ref<File[]>([])
-const keptFiles = ref<string[]>(props.product?.files ?? [])
-const newFiles = ref<File[]>([])
+const images = useProductAssets(props.product?.images ?? [], 'images', {
+  max: MAX_IMAGES,
+  setFieldValue: setAnyFieldValue,
+  setFieldError: setAnyFieldError,
+  validateField: validateAnyField,
+})
+const files = useProductAssets(props.product?.files ?? [], 'files', {
+  setFieldValue: setAnyFieldValue,
+  setFieldError: setAnyFieldError,
+  validateField: validateAnyField,
+})
+
+const imagesKept = computed(() => images.kept.value)
+const imagesNew  = computed(() => images.added.value)
+const filesKept  = computed(() => files.kept.value)
+const filesNew   = computed(() => files.added.value)
 
 const coverFileName = computed(() => values.cover_image?.item(0)?.name ?? '')
-function onCoverChange(e: Event) {
-  const fl = (e.target as HTMLInputElement).files ?? undefined
-  setFieldValue('cover_image', fl)
-  void validateField('cover_image')
+function onCoverChange(fl?: FileList) {
+  setAnyFieldValue('cover_image', fl)
+  void validateAnyField('cover_image')
 }
 
-function onAddImages(e: Event) {
-  const list = (e.target as HTMLInputElement).files ?? undefined
-  if (!list?.length) return
-  const remain = MAX_IMAGES - keptImages.value.length - newImages.value.length
-  if (remain <= 0) {
-    setFieldError('images', `You can upload up to ${MAX_IMAGES} images.`)
-    ;(e.target as HTMLInputElement).value = ''
-    return
-  }
-  const toAdd = Array.from(list).slice(0, remain)
-  if (toAdd.length < list.length)
-    setFieldError('images', `You can upload up to ${MAX_IMAGES} images.`)
-  toAdd.forEach((f) => newImages.value.push(f))
-  setFieldValue('images', list)
-  void validateField('images')
-  ;(e.target as HTMLInputElement).value = ''
-}
-function removeKeptImage(i: number) {
-  keptImages.value.splice(i, 1)
-}
-function removeNewImage(i: number) {
-  newImages.value.splice(i, 1)
-}
-
-function onAddFiles(e: Event) {
-  const list = (e.target as HTMLInputElement).files ?? undefined
-  if (!list?.length) return
-  Array.from(list).forEach((f) => newFiles.value.push(f))
-  setFieldValue('files', list)
-  void validateField('files')
-  ;(e.target as HTMLInputElement).value = ''
-}
-function removeKeptFile(i: number) {
-  keptFiles.value.splice(i, 1)
-}
-function removeNewFile(i: number) {
-  newFiles.value.splice(i, 1)
-}
+function onAddImages(list?: FileList) { images.add(list) }
+function onAddFiles(list?: FileList) { files.add(list) }
 
 function makeFormData(v: Values): FormData {
   const fd = new FormData()
-
   fd.set('name', v.name.trim())
   fd.set('category_id', v.category_id)
   fd.set('short_description', v.short_description.trim())
@@ -276,82 +209,30 @@ function makeFormData(v: Values): FormData {
   const cover = v.cover_image?.item(0)
   if (cover) fd.set('cover_image', cover, cover.name)
 
-  // === sub-category handling ===
   if (isCreate.value) {
     if (v.sub_category_id) fd.set('sub_category_id', v.sub_category_id)
+    Array.from(v.images ?? []).forEach(f => fd.append('images', f, f.name))
+    Array.from(v.files ?? []).forEach(f => fd.append('files', f, f.name))
   } else {
-    // empty string clears relation in PB
+    //send empty to clear relation
     fd.set('sub_category_id', v.sub_category_id ?? '')
-  }
 
-  if (isCreate.value) {
-    Array.from(v.images ?? []).forEach((f) => fd.append('images', f, f.name))
-    Array.from(v.files ?? []).forEach((f) => fd.append('files', f, f.name))
-  } else {
-    if (keptImages.value.length === 0 && newImages.value.length === 0) fd.append('images', '')
+    if (imagesKept.value.length === 0 && imagesNew.value.length === 0) fd.append('images', '')
     else {
-      keptImages.value.forEach((name) => fd.append('images', name))
-      newImages.value.forEach((file) => fd.append('images', file, file.name))
+      imagesKept.value.forEach(n => fd.append('images', n))
+      imagesNew.value.forEach(f => fd.append('images', f, f.name))
     }
 
-    if (keptFiles.value.length === 0 && newFiles.value.length === 0) fd.append('files', '')
+    if (filesKept.value.length === 0 && filesNew.value.length === 0) fd.append('files', '')
     else {
-      keptFiles.value.forEach((name) => fd.append('files', name))
-      newFiles.value.forEach((file) => fd.append('files', file, file.name))
+      filesKept.value.forEach(n => fd.append('files', n))
+      filesNew.value.forEach(f => fd.append('files', f, f.name))
     }
   }
-
   return fd
 }
 
-function mapPocketBaseErrors(err: unknown): string | undefined {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const payload = (err as any)?.response?.data as
-    | { message?: string; data?: Record<string, { message?: string; code?: string }> }
-    | undefined
-  const data = payload?.data ?? {}
-  const lower = (s?: string) => (s ?? '').toLowerCase()
-
-  const friendly = (field: keyof Values, msg?: string, code?: string): string | undefined => {
-    const m = lower(msg),
-      c = lower(code)
-    if (field === 'images' || field === 'files') {
-      if (m.includes('max') || c.includes('max'))
-        return field === 'images' ? 'You can upload up to 5 images.' : 'Too many files uploaded.'
-      if (m.includes('mime') || m.includes('type'))
-        return field === 'files' ? 'Only PDF files are allowed.' : 'Only image files are allowed.'
-      if (m.includes('size') || m.includes('exceed'))
-        return field === 'files' ? 'Each PDF must be ≤ 10MB.' : 'Each image must be ≤ 5MB.'
-    }
-    if (field === 'cover_image') {
-      if (m.includes('mime') || m.includes('type')) return 'Cover must be an image.'
-      if (m.includes('required')) return 'Cover image is required.'
-      if (m.includes('size') || m.includes('exceed')) return 'Cover image must be ≤ 5MB.'
-    }
-    if (field === 'name' && m.includes('unique')) return 'This name is already used.'
-    return msg
-  }
-
-  ;(
-    [
-      'name',
-      'category_id',
-      'sub_category_id',
-      'short_description',
-      'description',
-      'cover_image',
-      'images',
-      'files',
-    ] as (keyof Values)[]
-  ).forEach((k) => {
-    const f = data[k as string]
-    const nice = friendly(k, f?.message, f?.code)
-    if (nice) setFieldError(k, nice)
-  })
-
-  const anyField = Object.keys(data).length > 0
-  return anyField ? 'Please fix the highlighted fields and try again.' : payload?.message
-}
+const mapPocketBaseErrors = usePBErrorMapping((f, m) => setAnyFieldError(f, m))
 defineExpose({ mapPocketBaseErrors })
 
 const onSubmit = handleSubmit((vals: Values) => {
@@ -360,7 +241,5 @@ const onSubmit = handleSubmit((vals: Values) => {
 </script>
 
 <style scoped>
-.tag .delete {
-  margin-left: 0.25rem;
-}
+.tag .delete { margin-left: .25rem; }
 </style>
