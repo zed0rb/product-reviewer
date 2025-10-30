@@ -14,6 +14,13 @@ router.beforeEach(async (to) => {
   if (auth.isAuthenticated && (to.name === 'login' || to.name === 'register')) {
     return { name: 'products' }
   }
+
+  if (to.meta?.requiresAdmin) {
+    if (!auth.isAuthenticated || !auth.isAdmin) {
+      return { name: 'products' }
+    }
+  }
+
   return true
 })
 
