@@ -71,10 +71,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import Modal from '@/components/ui/UiModal.vue'
 import ProductForm from '@/components/products/ProductForm.vue'
 import ProductDeleteConfirm from '@/components/products/ProductDeleteConfirm.vue'
-import {
-  updateProduct as apiUpdateProduct,
-  deleteProduct as apiDeleteProduct,
-} from '@/services/products.service'
+import { updateProduct, deleteProduct } from '@/services/products.service'
 import GoBack from '@/components/ui/GoBack.vue'
 import ProductMeta from '@/components/product/ProductMeta.vue'
 import ImageCarousel from '@/components/product/ImageCarousel.vue'
@@ -116,7 +113,7 @@ async function load() {
 async function submitUpdate(fd: FormData) {
   if (!product.value) return
   try {
-    const updated = await apiUpdateProduct(product.value.id, fd)
+    const updated = await updateProduct(product.value.id, fd)
     product.value = updated
     byId.value[updated.id] = updated
     const idx = items.value.findIndex((p) => p.id === updated.id)
@@ -133,7 +130,7 @@ async function confirmDelete() {
   if (!product.value) return
   try {
     const id = product.value.id
-    await apiDeleteProduct(id)
+    await deleteProduct(id)
     removeLocal?.(id)
     success('Product deleted.')
     showDelete.value = false
