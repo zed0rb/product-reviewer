@@ -21,3 +21,7 @@ export async function listReviews(
     items: Array.isArray(data?.items) ? data.items : [],
   }
 }
+
+export async function deleteReview(id: string): Promise<void> {
+  await http.delete(`/collections/${PB_COLLECTIONS.reviews}/records/${encodeURIComponent(id)}`)
+}

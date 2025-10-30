@@ -17,7 +17,7 @@
               <div class="content">
                 <p class="is-flex is-align-items-center is-justify-content-space-between">
                   <span
-                    ><strong>{{ r.expand?.user_id?.name }}</strong></span
+                    ><strong>{{ r.expand?.user_id?.name || 'User' }}</strong></span
                   >
                   <span class="is-flex is-align-items-center">
                     <RatingStars :value="Number(r.evualation)" />
@@ -25,6 +25,18 @@
                   </span>
                 </p>
                 <p>{{ r.review }}</p>
+
+                <div v-if="isAdmin" class="mt-2">
+                  <button
+                    class="button is-small is-light is-danger"
+                    type="button"
+                    :disabled="deletingId === r.id"
+                    @click="openConfirm(r.id, r.expand?.user_id?.name || 'review', r.review)"
+                  >
+                    <span v-if="deletingId === r.id">…</span>
+                    <span v-else>Delete</span>
+                  </button>
+                </div>
               </div>
             </div>
           </article>
@@ -38,19 +50,43 @@
         </div>
       </template>
     </AsyncBlock>
+
+    <div class="modal" :class="{ 'is-active': showConfirm }" aria-modal="true" role="dialog">
+      <div class="modal-background" @click="closeConfirm" />
+      <div class="modal-card" role="document">
+        <header class="modal-card-head">
+          <p class="modal-card-title">Delete review</p>
+          <button class="delete" aria-label="close" @click="closeConfirm"></button>
+        </header>
+        <section class="modal-card-body">
+          <ProductDeleteConfirm
+            :name="confirmLabel"
+            @confirm="onConfirmDelete"
+            @cancel="closeConfirm"
+          />
+        </section>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import UiPagination from '@/components/ui/UiPagination.vue'
 import type { Review } from '@/types/reviews'
-import { listReviews } from '@/services/reviews.service'
+import { listReviews, deleteReview } from '@/services/reviews.service'
 import { DEFAULT_PER_PAGE } from '@/config/pagination'
 import RatingStars from '@/components/ui/RatingStars.vue'
 import AsyncBlock from '@/components/ui/AsyncBlock.vue'
+import ProductDeleteConfirm from '@/components/ui/DeleteConfirm.vue'
+import { useNotifications } from '@/composables/useNotifications'
+import { useAuthStore } from '@/stores/auth.store'
 
 const props = defineProps<{ productId: string }>()
+
+const { success, error: notifyError } = useNotifications()
+const auth = useAuthStore()
+const isAdmin = computed(() => auth.isAdmin)
 
 const items = ref<Review[]>([])
 const total = ref(0)
@@ -58,6 +94,41 @@ const page = ref(1)
 const perPage = ref(DEFAULT_PER_PAGE)
 const loading = ref(false)
 const err = ref<string | null>(null)
+
+const deletingId = ref<string | null>(null)
+
+const showConfirm = ref(false)
+const pendingDeleteId = ref<string | null>(null)
+const confirmLabel = ref<string>('')
+
+function openConfirm(id: string, userName: string, review: string) {
+  pendingDeleteId.value = id
+  const snippet = (review || '').trim().slice(0, 48)
+  confirmLabel.value = snippet
+    ? `${userName} — “${snippet}${review.length > 48 ? '…' : ''}”`
+    : userName
+  showConfirm.value = true
+}
+function closeConfirm() {
+  showConfirm.value = false
+  pendingDeleteId.value = null
+  confirmLabel.value = ''
+}
+
+async function onConfirmDelete() {
+  if (!pendingDeleteId.value) return
+  deletingId.value = pendingDeleteId.value
+  try {
+    await deleteReview(pendingDeleteId.value)
+    success('Review deleted.')
+    await fetch()
+  } catch (e) {
+    notifyError((e as Error).message || 'Failed to delete review.')
+  } finally {
+    deletingId.value = null
+    closeConfirm()
+  }
+}
 
 async function fetch() {
   loading.value = true
