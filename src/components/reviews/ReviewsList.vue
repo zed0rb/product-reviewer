@@ -189,6 +189,7 @@ function isLong(text?: string) {
 .review-text.is-clamped {
   display: -webkit-box;
   -webkit-box-orient: vertical;
+  line-clamp: 4;
   -webkit-line-clamp: 4;
   overflow: hidden;
 }
@@ -197,9 +198,8 @@ function isLong(text?: string) {
   .review-text.is-clamped {
     display: block;
     -webkit-box-orient: initial;
+    line-clamp: initial;
     -webkit-line-clamp: initial;
-
-    line-clamp: 4;
     overflow: clip;
   }
 }
