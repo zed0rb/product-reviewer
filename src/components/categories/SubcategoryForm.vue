@@ -61,7 +61,7 @@ const { handleSubmit, isSubmitting, setFieldError } = useForm<{
   },
 })
 
-defineExpose({ setFieldError }) // <-- expose for parent error mapping
+defineExpose({ setFieldError })
 
 const onSubmit = handleSubmit((v) =>
   emit('submit', { name: v.name.trim(), category_id: v.category_id }),

@@ -38,7 +38,7 @@ const { handleSubmit, isSubmitting, setFieldError } = useForm<{ name: string }>(
   initialValues: { name: props.initial?.name ?? '' },
 })
 
-defineExpose({ setFieldError }) // <-- expose for parent error mapping
+defineExpose({ setFieldError })
 
 const onSubmit = handleSubmit((v) => emit('submit', { name: v.name.trim() }))
 </script>
