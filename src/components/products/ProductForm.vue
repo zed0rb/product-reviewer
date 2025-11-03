@@ -211,8 +211,8 @@ function makeFormData(v: Values): FormData {
 
   if (isCreate.value) {
     if (v.sub_category_id) fd.set('sub_category_id', v.sub_category_id)
-    Array.from(v.images ?? []).forEach(f => fd.append('images', f, f.name))
-    Array.from(v.files ?? []).forEach(f => fd.append('files', f, f.name))
+    imagesNew.value.forEach(f => fd.append('images', f, f.name))
+    filesNew.value.forEach(f => fd.append('files', f, f.name))
   } else {
     //send empty to clear relation
     fd.set('sub_category_id', v.sub_category_id ?? '')
