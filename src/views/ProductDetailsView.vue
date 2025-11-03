@@ -143,3 +143,12 @@ async function confirmDelete() {
 
 onMounted(load)
 </script>
+
+<style scoped>
+.box .content {
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+</style>
