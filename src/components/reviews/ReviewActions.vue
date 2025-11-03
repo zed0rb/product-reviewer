@@ -27,6 +27,7 @@
     :title="formMode === 'create' ? 'Write a review' : 'Update review'"
   >
     <ReviewForm
+      :key="formKey"
       :mode="formMode"
       :initial="formMode === 'update' && my ? { evualation: Number(my.evualation), review: my.review } : {}"
       @submit="submitForm"
@@ -69,14 +70,38 @@ async function loadMine() {
   }
 }
 onMounted(loadMine)
-watch(() => props.productId, loadMine)
 watch(() => isUser.value, loadMine)
 
 const showForm = ref(false)
 const formMode = ref<'create' | 'update'>('create')
-function openCreate() { formMode.value = 'create'; showForm.value = true }
-function openEdit() { formMode.value = 'update'; showForm.value = true }
-function closeForm() { showForm.value = false }
+const formKey = ref(0)
+
+function bumpFormKey() { formKey.value++ }
+
+function openCreate() {
+  formMode.value = 'create'
+  bumpFormKey()
+  showForm.value = true
+}
+function openEdit() {
+  formMode.value = 'update'
+  bumpFormKey()
+  showForm.value = true
+}
+function closeForm() {
+  showForm.value = false
+  bumpFormKey()
+}
+watch(showForm, (open, wasOpen) => {
+  if (!open && wasOpen) bumpFormKey()
+})
+
+watch(() => props.productId, async () => {
+  showForm.value = false
+  showDelete.value = false
+  bumpFormKey()
+  await loadMine()
+})
 
 async function submitForm(v: { evualation: number; review: string }) {
   try {
