@@ -13,7 +13,7 @@
     <div class="card-content">
       <p class="title is-5 mb-1 wrap-anywhere">{{ product.name }}</p>
 
-      <p class="has-text-grey is-size-7 mb-2 wrap-anywhere line-clamp">
+      <p class="has-text-grey is-size-7 mb-2 wrap-anywhere ">
         {{ product.short_description }}
       </p>
 
