@@ -27,7 +27,12 @@
       title="Failed to load products"
       :onRetry="onRetry"
     >
-      <ProductGrid :products="items" />
+      <ProductGrid
+        :products="items"
+        :canManage="auth.isAdmin"
+        @edit="onEdit"
+        @delete="onDelete"
+      />
     </AsyncBlock>
 
     <UiPagination
@@ -39,10 +44,20 @@
 
     <Modal v-model:open="showCreate" title="Create product">
       <ProductForm
-        :key="formKey"
+        :key="createFormKey"
         mode="create"
         @submit="submitCreate"
         @cancel="showCreate = false"
+      />
+    </Modal>
+
+    <Modal v-model:open="showEdit" title="Update product" v-if="editProduct">
+      <ProductForm
+        :key="editFormKey"
+        mode="update"
+        :product="editProduct"
+        @submit="submitUpdate"
+        @cancel="showEdit = false"
       />
     </Modal>
   </section>
@@ -61,7 +76,8 @@ import { useNotifications } from '@/composables/useNotifications'
 import { useAuthStore } from '@/stores/auth.store'
 import Modal from '@/components/ui/UiModal.vue'
 import ProductForm from '@/components/products/ProductForm.vue'
-import { createProduct } from '@/services/products.service'
+import { createProduct, updateProduct, deleteProduct } from '@/services/products.service'
+import type { Product } from '@/types/products'
 
 const {
   items,
@@ -74,22 +90,49 @@ const {
   perPage,
   totalItems,
   fetchList,
+  removeLocal,
 } = useProducts()
+
 const cats = useCategories()
 const { error: notifyError, success } = useNotifications()
 const auth = useAuthStore()
 
 const showCreate = ref(false)
-const formKey = ref(0)
-
+const createFormKey = ref(0)
 function openCreate() {
-  formKey.value++
+  createFormKey.value++
   showCreate.value = true
 }
-
 watch(showCreate, (open, wasOpen) => {
-  if (!open && wasOpen) formKey.value++
+  if (!open && wasOpen) createFormKey.value++
 })
+
+const showEdit = ref(false)
+const editProduct = ref<Product | null>(null)
+const editFormKey = ref(0)
+function onEdit(p: Product) {
+  editProduct.value = p
+  editFormKey.value++
+  showEdit.value = true
+}
+watch(showEdit, (open, wasOpen) => {
+  if (!open && wasOpen) {
+    editFormKey.value++
+    editProduct.value = null
+  }
+})
+
+async function onDelete(p: Product) {
+  const ok = window.confirm(`Delete "${p.name}"?`)
+  if (!ok) return
+  try {
+    await deleteProduct(p.id)
+    removeLocal(p.id)
+    success('Product deleted.')
+  } catch (e) {
+    notifyError((e as Error).message || 'Failed to delete product')
+  }
+}
 
 onMounted(async () => {
   try {
@@ -111,6 +154,18 @@ async function submitCreate(fd: FormData) {
     await fetchList()
   } catch (e) {
     notifyError((e as Error).message || 'Failed to create product')
+  }
+}
+
+async function submitUpdate(fd: FormData) {
+  if (!editProduct.value) return
+  try {
+    await updateProduct(editProduct.value.id, fd)
+    success('Product updated.')
+    showEdit.value = false
+    await fetchList()
+  } catch (e) {
+    notifyError((e as Error).message || 'Failed to update product')
   }
 }
 </script>
