@@ -31,7 +31,7 @@
         :products="items"
         :canManage="auth.isAdmin"
         @edit="onEdit"
-        @delete="onDelete"
+        @delete="askDelete"
       />
     </AsyncBlock>
 
@@ -60,6 +60,15 @@
         @cancel="showEdit = false"
       />
     </Modal>
+
+    <Modal v-model:open="showDelete" title="Delete product">
+      <DeleteConfirm
+        v-if="deleteTarget"
+        :name="deleteTarget.name"
+        @cancel="onCancelDelete"
+        @confirm="onConfirmDelete"
+      />
+    </Modal>
   </section>
 </template>
 
@@ -76,6 +85,7 @@ import { useNotifications } from '@/composables/useNotifications'
 import { useAuthStore } from '@/stores/auth.store'
 import Modal from '@/components/ui/UiModal.vue'
 import ProductForm from '@/components/products/ProductForm.vue'
+import DeleteConfirm from '@/components/ui/DeleteConfirm.vue'
 import { createProduct, updateProduct, deleteProduct } from '@/services/products.service'
 import type { Product } from '@/types/products'
 
@@ -122,15 +132,32 @@ watch(showEdit, (open, wasOpen) => {
   }
 })
 
-async function onDelete(p: Product) {
-  const ok = window.confirm(`Delete "${p.name}"?`)
-  if (!ok) return
+const showDelete = ref(false)
+const deleteTarget = ref<Product | null>(null)
+const deleting = ref(false)
+
+function askDelete(p: Product) {
+  deleteTarget.value = p
+  showDelete.value = true
+}
+function onCancelDelete() {
+  if (deleting.value) return
+  showDelete.value = false
+  deleteTarget.value = null
+}
+async function onConfirmDelete() {
+  if (!deleteTarget.value || deleting.value) return
+  deleting.value = true
   try {
-    await deleteProduct(p.id)
-    removeLocal(p.id)
+    await deleteProduct(deleteTarget.value.id)
+    removeLocal(deleteTarget.value.id)
     success('Product deleted.')
+    showDelete.value = false
+    deleteTarget.value = null
   } catch (e) {
     notifyError((e as Error).message || 'Failed to delete product')
+  } finally {
+    deleting.value = false
   }
 }
 

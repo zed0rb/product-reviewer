@@ -11,8 +11,11 @@
     </div>
 
     <div class="card-content">
-      <p class="title is-5 mb-1">{{ product.name }}</p>
-      <p class="has-text-grey is-size-7 mb-2">{{ product.short_description }}</p>
+      <p class="title is-5 mb-1 wrap-anywhere">{{ product.name }}</p>
+
+      <p class="has-text-grey is-size-7 mb-2 wrap-anywhere line-clamp">
+        {{ product.short_description }}
+      </p>
 
       <div class="is-flex is-align-items-center is-justify-content-space-between">
         <div>
@@ -28,8 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, watch } from 'vue'
-import { computed } from 'vue'
+import { onMounted, watch, computed } from 'vue'
 import type { Product } from '@/types/products'
 import { pbFileUrl, PB_COLLECTIONS } from '@/config/env'
 import { useProductRating } from '@/composables/useProductRating'
@@ -59,6 +61,13 @@ watch(
   display: block;
   height: 100%;
 }
+
+.wrap-anywhere {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .placeholder {
   height: 100%;
   display: flex;
