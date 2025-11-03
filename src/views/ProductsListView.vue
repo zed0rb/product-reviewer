@@ -8,7 +8,7 @@
         v-if="auth.isAdmin"
         class="button is-primary ml-3"
         type="button"
-        @click="showCreate = true"
+        @click="openCreate"
       >
         + Create product
       </button>
@@ -38,13 +38,18 @@
     />
 
     <Modal v-model:open="showCreate" title="Create product">
-      <ProductForm mode="create" @submit="submitCreate" @cancel="showCreate = false" />
+      <ProductForm
+        :key="formKey"
+        mode="create"
+        @submit="submitCreate"
+        @cancel="showCreate = false"
+      />
     </Modal>
   </section>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import SearchBar from '@/components/ui/SearchBar.vue'
 import FiltersBar from '@/components/products/CategoryFilter.vue'
 import ProductGrid from '@/components/products/ProductGrid.vue'
@@ -73,7 +78,18 @@ const {
 const cats = useCategories()
 const { error: notifyError, success } = useNotifications()
 const auth = useAuthStore()
+
 const showCreate = ref(false)
+const formKey = ref(0)
+
+function openCreate() {
+  formKey.value++
+  showCreate.value = true
+}
+
+watch(showCreate, (open, wasOpen) => {
+  if (!open && wasOpen) formKey.value++
+})
 
 onMounted(async () => {
   try {

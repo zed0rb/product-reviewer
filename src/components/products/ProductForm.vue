@@ -3,8 +3,10 @@
     <!-- Name -->
     <div class="field">
       <label class="label is-size-7 has-text-weight-normal">Name</label>
-      <Field name="name" class="input" type="text" placeholder="Product name" />
-      <p class="help is-danger"><ErrorMessage name="name" /></p>
+      <Field name="name" v-slot="{ field, errorMessage, meta }">
+        <input v-bind="field" class="input" type="text" placeholder="Product name" />
+        <p class="help is-danger" v-if="meta.touched || submitCount > 0">{{ errorMessage }}</p>
+      </Field>
     </div>
 
     <!-- Category / Sub-category -->
@@ -18,21 +20,26 @@
         @update:subcategoryId="onPickSubcategory"
       />
       <p v-if="catsError" class="help is-danger mt-1">{{ catsError }}</p>
-      <p class="help is-danger"><ErrorMessage name="category_id" /></p>
+      <!-- Gate the schema error until submit -->
+      <p class="help is-danger" v-if="submitCount > 0"><ErrorMessage name="category_id" /></p>
     </div>
 
     <!-- Short description -->
     <div class="field">
       <label class="label is-size-7 has-text-weight-normal">Short description</label>
-      <Field name="short_description" class="input" type="text" placeholder="Short summary" />
-      <p class="help is-danger"><ErrorMessage name="short_description" /></p>
+      <Field name="short_description" v-slot="{ field, errorMessage, meta }">
+        <input v-bind="field" class="input" type="text" placeholder="Short summary" />
+        <p class="help is-danger" v-if="meta.touched || submitCount > 0">{{ errorMessage }}</p>
+      </Field>
     </div>
 
     <!-- Description -->
     <div class="field">
       <label class="label is-size-7 has-text-weight-normal">Description</label>
-      <Field as="textarea" rows="4" name="description" class="textarea" placeholder="Full description" />
-      <p class="help is-danger"><ErrorMessage name="description" /></p>
+      <Field name="description" v-slot="{ field, errorMessage, meta }">
+        <textarea v-bind="field" rows="4" class="textarea" placeholder="Full description" />
+        <p class="help is-danger" v-if="meta.touched || submitCount > 0">{{ errorMessage }}</p>
+      </Field>
     </div>
 
     <!-- Cover -->
@@ -45,7 +52,9 @@
       :footnote="!isCreate && product?.cover_image ? product.cover_image : ''"
       @change="onCoverChange"
     >
-      <template #error><ErrorMessage name="cover_image" /></template>
+      <template #error>
+        <p class="help is-danger" v-if="submitCount > 0"><ErrorMessage name="cover_image" /></p>
+      </template>
     </FileField>
 
     <!-- Images -->
@@ -61,7 +70,9 @@
       @removeKept="images.removeKept"
       @removeNew="images.removeNew"
     >
-      <template #error><ErrorMessage name="images" /></template>
+      <template #error>
+        <p class="help is-danger" v-if="submitCount > 0"><ErrorMessage name="images" /></p>
+      </template>
     </FilesField>
 
     <!-- PDFs -->
@@ -77,7 +88,9 @@
       @removeKept="files.removeKept"
       @removeNew="files.removeNew"
     >
-      <template #error><ErrorMessage name="files" /></template>
+      <template #error>
+        <p class="help is-danger" v-if="submitCount > 0"><ErrorMessage name="files" /></p>
+      </template>
     </FilesField>
 
     <div class="is-flex is-justify-content-flex-end mt-3">
@@ -136,8 +149,10 @@ const {
   validateField,
   values,
   isSubmitting,
+  submitCount,          // <-- used to gate error rendering
 } = useForm<Values>({
   validationSchema: computed(() => (isCreate.value ? createProductSchema : updateProductSchema)),
+  validateOnMount: false,  // <-- don't show errors on first render
   initialValues: {
     name: props.product?.name ?? '',
     category_id: props.product?.category_id ?? '',
@@ -211,10 +226,12 @@ function makeFormData(v: Values): FormData {
 
   if (isCreate.value) {
     if (v.sub_category_id) fd.set('sub_category_id', v.sub_category_id)
+
+    // Use accumulated new files gathered via the composable
     imagesNew.value.forEach(f => fd.append('images', f, f.name))
     filesNew.value.forEach(f => fd.append('files', f, f.name))
   } else {
-    //send empty to clear relation
+    // send empty to clear relation
     fd.set('sub_category_id', v.sub_category_id ?? '')
 
     if (imagesKept.value.length === 0 && imagesNew.value.length === 0) fd.append('images', '')

@@ -24,7 +24,10 @@ export function useProductAssets(
 
     const remain = max - kept.value.length - added.value.length
     if (remain <= 0) {
-      opts.setFieldError(field, field === 'images' ? `You can upload up to ${max} images.` : 'Too many files.')
+      opts.setFieldError(
+        field,
+        field === 'images' ? `You can upload up to ${max} images.` : 'Too many files.',
+      )
       return
     }
 
@@ -32,12 +35,18 @@ export function useProductAssets(
     const toAdd = incoming.slice(0, remain)
 
     if (toAdd.length < incoming.length) {
-      opts.setFieldError(field, field === 'images' ? `You can upload up to ${max} images.` : 'Too many files.')
+      opts.setFieldError(
+        field,
+        field === 'images' ? `You can upload up to ${max} images.` : 'Too many files.',
+      )
     }
 
-    toAdd.forEach(f => added.value.push(f))
+    toAdd.forEach((f) => added.value.push(f))
 
-    opts.setFieldValue(field, list, true)
+    const dt = new DataTransfer()
+    added.value.forEach((f) => dt.items.add(f))
+    opts.setFieldValue(field, dt.files, true)
+
     void opts.validateField(field)
   }
 
@@ -49,6 +58,10 @@ export function useProductAssets(
   function removeNew(idx: number) {
     if (idx < 0 || idx >= added.value.length) return
     added.value.splice(idx, 1)
+    const dt = new DataTransfer()
+    added.value.forEach((f) => dt.items.add(f))
+    opts.setFieldValue(field, dt.files, true)
+    void opts.validateField(field)
   }
 
   return {
