@@ -16,17 +16,32 @@
             <div class="media-content">
               <div class="content">
                 <p class="is-flex is-align-items-center is-justify-content-space-between">
-                  <span
-                    ><strong>{{ r.expand?.user_id?.name || 'User' }}</strong></span
-                  >
+                  <span><strong>{{ r.expand?.user_id?.name || 'User' }}</strong></span>
                   <span class="is-flex is-align-items-center">
                     <RatingStars :value="Number(r.evualation)" />
                     <span class="is-size-7 has-text-grey ml-1">{{ Number(r.evualation) }}/5</span>
                   </span>
                 </p>
-                <p class="content u-wrap-anywhere is-size-6">
+
+                <p
+                  :id="`review-text-${r.id}`"
+                  class="content review-text is-size-6"
+                  :class="{ 'is-clamped': !isExpanded(r.id) }"
+                >
                   {{ r.review }}
                 </p>
+
+                <div v-if="isLong(r.review)" class="mt-1">
+                  <button
+                    class="button is-text is-small p-0"
+                    type="button"
+                    :aria-controls="`review-text-${r.id}`"
+                    :aria-expanded="isExpanded(r.id) ? 'true' : 'false'"
+                    @click="toggleExpand(r.id)"
+                  >
+                    {{ isExpanded(r.id) ? 'Show less' : 'Show more' }}
+                  </button>
+                </div>
 
                 <div v-if="isAdmin" class="mt-2">
                   <button
@@ -149,12 +164,43 @@ async function fetch() {
 }
 
 watch([page, perPage, () => props.productId], fetch, { immediate: true })
+
+const expanded = ref<Record<string, boolean>>({})
+const CLAMP_CHARS = 240
+
+function isExpanded(id: string) {
+  return !!expanded.value[id]
+}
+function toggleExpand(id: string) {
+  expanded.value[id] = !expanded.value[id]
+}
+function isLong(text?: string) {
+  return (text?.length ?? 0) > CLAMP_CHARS
+}
 </script>
 
 <style scoped>
-.u-wrap-anywhere {
+.review-text {
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.review-text.is-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+@supports (line-clamp: 3) {
+  .review-text.is-clamped {
+    display: block;
+    -webkit-box-orient: initial;
+    -webkit-line-clamp: initial;
+
+    line-clamp: 4;
+    overflow: clip;
+  }
 }
 </style>
