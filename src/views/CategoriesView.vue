@@ -78,9 +78,3 @@ async function refreshAll() {
 
 onMounted(refreshAll)
 </script>
-
-<style scoped>
-@media (max-width: 480px) {
-  .mb-4 { margin-bottom: 1rem !important; }
-}
-</style>
