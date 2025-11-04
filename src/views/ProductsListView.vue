@@ -87,6 +87,7 @@ import Modal from '@/components/ui/UiModal.vue'
 import ProductForm from '@/components/products/ProductForm.vue'
 import DeleteConfirm from '@/components/ui/DeleteConfirm.vue'
 import { createProduct, updateProduct, deleteProduct } from '@/services/products.service'
+import { deleteReviewsByProduct } from '@/services/reviews.service'
 import type { Product } from '@/types/products'
 
 const {
@@ -149,8 +150,11 @@ async function onConfirmDelete() {
   if (!deleteTarget.value || deleting.value) return
   deleting.value = true
   try {
-    await deleteProduct(deleteTarget.value.id)
-    removeLocal(deleteTarget.value.id)
+    const productId = deleteTarget.value.id
+    await deleteReviewsByProduct(productId)
+    await deleteProduct(productId)
+
+    removeLocal(productId)
     success('Product deleted.')
     showDelete.value = false
     deleteTarget.value = null

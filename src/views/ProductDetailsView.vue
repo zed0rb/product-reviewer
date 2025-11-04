@@ -34,7 +34,8 @@
             </div>
 
             <div class="column is-5">
-              <ReviewsList :product-id="product.id" />
+              <ReviewActions :product-id="product.id" @changed="onReviewsChanged" />
+              <ReviewsSection ref="reviewsRef" :product-id="product.id" />
             </div>
           </div>
         </template>
@@ -72,12 +73,14 @@ import Modal from '@/components/ui/UiModal.vue'
 import ProductForm from '@/components/products/ProductForm.vue'
 import ProductDeleteConfirm from '@/components/ui/DeleteConfirm.vue'
 import { updateProduct, deleteProduct } from '@/services/products.service'
+import { deleteReviewsByProduct } from '@/services/reviews.service'
 import GoBack from '@/components/ui/GoBack.vue'
 import ProductMeta from '@/components/product/ProductMeta.vue'
 import ImageCarousel from '@/components/product/ImageCarousel.vue'
 import PdfList from '@/components/product/PdfList.vue'
 import AsyncBlock from '@/components/ui/AsyncBlock.vue'
-import ReviewsList from '@/components/reviews/ReviewsList.vue'
+import ReviewsSection from '@/components/reviews/ReviewsSection.vue'
+import ReviewActions from '@/components/reviews/ReviewActions.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -91,6 +94,11 @@ const booting = ref(true)
 
 const showEdit = ref(false)
 const showDelete = ref(false)
+
+const reviewsRef = ref<InstanceType<typeof ReviewsSection> | null>(null)
+function onReviewsChanged() {
+  reviewsRef.value?.reload?.()
+}
 
 async function load() {
   booting.value = true
@@ -130,6 +138,7 @@ async function confirmDelete() {
   if (!product.value) return
   try {
     const id = product.value.id
+    await deleteReviewsByProduct(id)
     await deleteProduct(id)
     removeLocal?.(id)
     success('Product deleted.')
