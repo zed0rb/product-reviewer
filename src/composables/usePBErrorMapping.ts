@@ -31,7 +31,6 @@ export function usePBErrorMapping(
       if (lm.includes('size') || lm.includes('exceed')) return 'Cover image must be ≤ 5MB.'
     }
 
-    // sub-categories: unique name
     if (field === 'name' && (lm.includes('unique') || lc.includes('validation_unique'))) {
       if (kind === 'category') return 'A category with this name already exists.'
       if (kind === 'sub-category') return 'A sub-category with this name already exists.'
@@ -66,4 +65,40 @@ export function usePBErrorMapping(
     const anyField = Object.keys(data).length > 0
     return anyField ? 'Please fix the highlighted fields and try again.' : payload?.message
   }
+}
+
+export function mapPBDeleteError(err: unknown, ctx: { kind: Kind }): Error {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const e = err as any
+  const status: number | undefined = e?.response?.status
+  const rawMsg: string = String(e?.response?.data?.message || e?.message || '')
+  const msg = rawMsg.toLowerCase()
+
+  if (status === 401 || status === 403) {
+    return new Error('You don’t have permission to perform this action.')
+  }
+
+  if (status === 404) {
+    return new Error('Record not found or you don’t have access to it.')
+  }
+
+  if (status === 400 && (msg.includes('required relation') || msg.includes('constraint'))) {
+    switch (ctx.kind) {
+      case 'sub-category':
+        return new Error('This sub-category is used by products. Reassign or delete those products first.')
+      case 'category':
+        return new Error('This category has sub-categories or products. Reassign or delete them first.')
+      case 'product':
+        return new Error('This product is referenced and cannot be deleted yet.')
+      case 'review':
+        return new Error('This review can’t be deleted due to a relation constraint.')
+      default:
+        return new Error('This record is still referenced by other data. Remove references first.')
+    }
+  }
+
+  if (!status) return new Error('Can’t reach server. Please try again.')
+  if (status >= 500) return new Error('Server error. Please try again later.')
+
+  return new Error('Delete failed. Please try again or contact an administrator.')
 }

@@ -20,10 +20,7 @@ import { Field, ErrorMessage, useForm } from 'vee-validate'
 import * as yup from 'yup'
 
 const props = withDefaults(
-  defineProps<{
-    mode?: 'create' | 'update'
-    initial?: Partial<{ name: string }>
-  }>(),
+  defineProps<{ mode?: 'create' | 'update'; initial?: Partial<{ name: string }> }>(),
   { mode: 'create', initial: () => ({}) },
 )
 

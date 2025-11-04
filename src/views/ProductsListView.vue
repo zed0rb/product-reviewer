@@ -15,15 +15,15 @@
     </div>
 
     <FiltersBar
-      :categories="cats.categories.value"
-      :subcats="cats.subcatsOf(categoryId)"
+      :categories="categories"
+      :subcats="subcats"
       v-model:categoryId="categoryId"
       v-model:subcategoryId="subcategoryId"
     />
 
     <AsyncBlock
-      :loading="loading || cats.loading.value"
-      :error="error || cats.error.value || null"
+      :loading="loading || catsLoading"
+      :error="error || catsError || null"
       title="Failed to load products"
       :onRetry="onRetry"
     >
@@ -73,14 +73,16 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch, computed } from 'vue'
+import { storeToRefs } from 'pinia'
+
 import SearchBar from '@/components/ui/SearchBar.vue'
 import FiltersBar from '@/components/products/CategoryFilter.vue'
 import ProductGrid from '@/components/products/ProductGrid.vue'
 import UiPagination from '@/components/ui/UiPagination.vue'
 import AsyncBlock from '@/components/ui/AsyncBlock.vue'
 import { useProducts } from '@/composables/useProducts'
-import { useCategories } from '@/composables/useCategories'
+import { useCategoriesStore } from '@/stores/categories.store'
 import { useNotifications } from '@/composables/useNotifications'
 import { useAuthStore } from '@/stores/auth.store'
 import Modal from '@/components/ui/UiModal.vue'
@@ -104,7 +106,13 @@ const {
   removeLocal,
 } = useProducts()
 
-const cats = useCategories()
+const cats = useCategoriesStore()
+const { categories, loading: catsLoadingRef, error: catsErrorRef } = storeToRefs(cats)
+const catsLoading = computed(() => catsLoadingRef.value)
+const catsError = computed(() => catsErrorRef.value || '')
+
+const subcats = computed(() => cats.subcatsOf(categoryId.value))
+
 const { error: notifyError, success } = useNotifications()
 const auth = useAuthStore()
 
@@ -167,7 +175,7 @@ async function onConfirmDelete() {
 
 onMounted(async () => {
   try {
-    await cats.fetchAll()
+    if (!categories.value.length) await cats.fetchAll()
   } catch (e) {
     notifyError((e as Error).message)
   }

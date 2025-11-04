@@ -1,6 +1,7 @@
 import { http } from './http'
 import { PB_COLLECTIONS } from '@/config/env'
 import type { Category, Subcategory } from '@/types/categories'
+import { mapPBDeleteError } from '@/composables/usePBErrorMapping'
 
 export async function getCategories(): Promise<Category[]> {
   const { data } = await http.get<{ items: Category[] }>(
@@ -33,7 +34,13 @@ export async function updateCategory(id: string, input: { name: string }): Promi
 }
 
 export async function deleteCategory(id: string): Promise<void> {
-  await http.delete(`/collections/${PB_COLLECTIONS.categories}/records/${encodeURIComponent(id)}`)
+  const safeId = encodeURIComponent(String(id || '').trim())
+  if (!safeId) throw new Error('Invalid category id.')
+  try {
+    await http.delete(`/collections/${PB_COLLECTIONS.categories}/records/${safeId}`)
+  } catch (e) {
+    throw mapPBDeleteError(e, { kind: 'category' })
+  }
 }
 
 export async function createSubcategory(input: {
@@ -59,9 +66,13 @@ export async function updateSubcategory(
 }
 
 export async function deleteSubcategory(id: string): Promise<void> {
-  await http.delete(
-    `/collections/${PB_COLLECTIONS.subCategories}/records/${encodeURIComponent(id)}`,
-  )
+  const safeId = encodeURIComponent(String(id || '').trim())
+  if (!safeId) throw new Error('Invalid sub-category id.')
+  try {
+    await http.delete(`/collections/${PB_COLLECTIONS.subCategories}/records/${safeId}`)
+  } catch (e) {
+    throw mapPBDeleteError(e, { kind: 'sub-category' })
+  }
 }
 
 export async function countProductsByCategory(categoryId: string): Promise<number> {

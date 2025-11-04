@@ -20,7 +20,6 @@
         @update:subcategoryId="onPickSubcategory"
       />
       <p v-if="catsError" class="help is-danger mt-1">{{ catsError }}</p>
-      <!-- Gate the schema error until submit -->
       <p class="help is-danger" v-if="submitCount > 0"><ErrorMessage name="category_id" /></p>
     </div>
 
@@ -105,11 +104,12 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { Field, ErrorMessage, useForm } from 'vee-validate'
+import { storeToRefs } from 'pinia'
 import CategoryFilter from '@/components/products/CategoryFilter.vue'
 import FileField from '@/components/forms/FileField.vue'
 import FilesField from '@/components/forms/FilesField.vue'
 import type { Product } from '@/types/products'
-import { useCategories } from '@/composables/useCategories'
+import { useCategoriesStore } from '@/stores/categories.store'
 import { usePBErrorMapping } from '@/composables/usePBErrorMapping'
 import { useProductAssets } from '@/composables/useProductAssets'
 import {
@@ -129,9 +129,9 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ (e: 'submit', data: FormData): void; (e: 'cancel'): void }>()
 const isCreate = computed(() => props.mode === 'create')
 
-const cats = useCategories()
-const categories = cats.categories
-const catsError = computed(() => cats.error.value || '')
+const cats = useCategoriesStore()
+const { categories, error } = storeToRefs(cats)
+const catsError = computed(() => error.value || '')
 onMounted(async () => {
   if (!categories.value.length) { try { await cats.fetchAll() } catch { /* surfaced via catsError */ } }
 })
@@ -149,10 +149,10 @@ const {
   validateField,
   values,
   isSubmitting,
-  submitCount,          // <-- used to gate error rendering
+  submitCount,
 } = useForm<Values>({
   validationSchema: computed(() => (isCreate.value ? createProductSchema : updateProductSchema)),
-  validateOnMount: false,  // <-- don't show errors on first render
+  validateOnMount: false,
   initialValues: {
     name: props.product?.name ?? '',
     category_id: props.product?.category_id ?? '',
@@ -165,7 +165,6 @@ const {
   },
 })
 
-/* Adapters to avoid TS variance issues with vee-validate generics */
 const setAnyFieldValue = (name: string, value: unknown, shouldValidate?: boolean) =>
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   setFieldValue(name as any, value as any, shouldValidate as any)
@@ -176,6 +175,7 @@ const setAnyFieldError = (name: string, message: string) =>
 const validateAnyField = (name: string) => validateField(name as any)
 
 const subcats = computed(() => cats.subcatsOf(values.category_id))
+
 function onPickCategory(id: string) {
   setAnyFieldValue('category_id', id, true)
   setAnyFieldValue('sub_category_id', '', true)
@@ -226,20 +226,15 @@ function makeFormData(v: Values): FormData {
 
   if (isCreate.value) {
     if (v.sub_category_id) fd.set('sub_category_id', v.sub_category_id)
-
-    // Use accumulated new files gathered via the composable
     imagesNew.value.forEach(f => fd.append('images', f, f.name))
     filesNew.value.forEach(f => fd.append('files', f, f.name))
   } else {
-    // send empty to clear relation
     fd.set('sub_category_id', v.sub_category_id ?? '')
-
     if (imagesKept.value.length === 0 && imagesNew.value.length === 0) fd.append('images', '')
     else {
       imagesKept.value.forEach(n => fd.append('images', n))
       imagesNew.value.forEach(f => fd.append('images', f, f.name))
     }
-
     if (filesKept.value.length === 0 && filesNew.value.length === 0) fd.append('files', '')
     else {
       filesKept.value.forEach(n => fd.append('files', n))

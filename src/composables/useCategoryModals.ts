@@ -3,6 +3,7 @@ import { useNotifications } from '@/composables/useNotifications'
 import { usePBErrorMapping } from '@/composables/usePBErrorMapping'
 import { createCategory, updateCategory, deleteCategory } from '@/services/categories.service'
 
+
 type SetFieldError = (field: string, message: string) => void
 
 export function useCategoryModals() {
@@ -38,8 +39,13 @@ export function useCategoryModals() {
   }
 
   async function confirmDelete(refresh: () => Promise<void>) {
+    const id = String(initial.value.id || '')
+    if (!id) {
+      notifyError('Invalid category id.')
+      return
+    }
     try {
-      await deleteCategory(String(initial.value.id))
+      await deleteCategory(id)
       success('Category deleted.')
       showDelete.value = false
       await refresh()
@@ -48,14 +54,5 @@ export function useCategoryModals() {
     }
   }
 
-
-  return {
-    showForm,
-    showDelete,
-    mode,
-    initial,
-    setFieldErrorRef,
-    submit,
-    confirmDelete,
-  }
+  return { showForm, showDelete, mode, initial, setFieldErrorRef, submit, confirmDelete }
 }
