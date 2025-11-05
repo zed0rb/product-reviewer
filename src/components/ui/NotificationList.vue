@@ -1,14 +1,16 @@
 <template>
-  <div class="app-toasts" aria-live="polite" aria-atomic="false">
-    <transition-group name="toast" tag="div">
-      <NotificationItem
-        v-for="n in notifications"
-        :key="n.id"
-        :notification="n"
-        @close="remove"
-      />
-    </transition-group>
-  </div>
+  <teleport to="body">
+    <div class="app-toasts" aria-live="polite" aria-atomic="false">
+      <transition-group name="toast" tag="div">
+        <NotificationItem
+          v-for="n in notifications"
+          :key="n.id"
+          :notification="n"
+          @close="remove"
+        />
+      </transition-group>
+    </div>
+  </teleport>
 </template>
 
 <script setup lang="ts">
@@ -31,6 +33,7 @@ const { remove } = ui
   gap: 0.5rem;
   z-index: 40;
   max-width: min(92vw, 420px);
+  z-index: 1100;
 }
 
 .toast-enter-active,
