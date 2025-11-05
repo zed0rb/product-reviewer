@@ -15,7 +15,9 @@
             <h1 class="title">{{ product.name }}</h1>
             <div v-if="auth.isAdmin" class="buttons">
               <button class="button" type="button" @click="showEdit = true">Update product</button>
-              <button class="button is-danger" type="button" @click="showDelete = true">Delete product</button>
+              <button class="button is-danger" type="button" @click="showDelete = true">
+                Delete product
+              </button>
             </div>
           </div>
 
@@ -32,9 +34,8 @@
             </div>
 
             <div class="column is-5">
-              <!-- call handler instead of undefined fetch() -->
               <ReviewActions :product-id="product.id" @changed="onReviewsChanged" />
-              <ReviewsList ref="reviewsRef" :product-id="product.id" />
+              <ReviewsSection ref="reviewsRef" :product-id="product.id" />
             </div>
           </div>
         </template>
@@ -78,7 +79,7 @@ import ProductMeta from '@/components/product/ProductMeta.vue'
 import ImageCarousel from '@/components/product/ImageCarousel.vue'
 import PdfList from '@/components/product/PdfList.vue'
 import AsyncBlock from '@/components/ui/AsyncBlock.vue'
-import ReviewsList from '@/components/reviews/ReviewsList.vue'
+import ReviewsSection from '@/components/reviews/ReviewsSection.vue'
 import ReviewActions from '@/components/reviews/ReviewActions.vue'
 
 const route = useRoute()
@@ -94,7 +95,7 @@ const booting = ref(true)
 const showEdit = ref(false)
 const showDelete = ref(false)
 
-const reviewsRef = ref<InstanceType<typeof ReviewsList> | null>(null)
+const reviewsRef = ref<InstanceType<typeof ReviewsSection> | null>(null)
 function onReviewsChanged() {
   reviewsRef.value?.reload?.()
 }
