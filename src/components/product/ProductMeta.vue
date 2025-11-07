@@ -6,12 +6,25 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useCategories } from '@/composables/useCategories'
+import { computed, onMounted } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useCategoriesStore } from '@/stores/categories.store'
 import type { Product } from '@/types/products'
 
 const props = defineProps<{ product?: Product; categoryId?: string; subcategoryId?: string }>()
-const cats = useCategories()
+
+const cats = useCategoriesStore()
+const { categories, subcategories } = storeToRefs(cats)
+
+onMounted(async () => {
+  if (!categories.value.length) {
+    try {
+      await cats.fetchAll()
+    } catch {
+      /* surfaced elsewhere */
+    }
+  }
+})
 
 const expandedCategoryName = computed(
   () => props.product?.expand?.category_id && props.product.expand.category_id.name,
@@ -20,18 +33,19 @@ const expandedSubcategoryName = computed(
   () => props.product?.expand?.sub_category_id && props.product.expand.sub_category_id.name,
 )
 
+const cid = computed(() => props.product?.category_id ?? props.categoryId ?? '')
+const sid = computed(() => props.product?.sub_category_id ?? props.subcategoryId ?? '')
+
 const categoryName = computed(
-  () =>
-    expandedCategoryName.value ??
-    cats.categories.value.find((c) => c.id === (props.product?.category_id ?? props.categoryId))
-      ?.name,
+  () => expandedCategoryName.value ?? categories.value.find((c) => c.id === cid.value)?.name,
 )
 
+const subcatPool = computed(() => {
+  const list = cats.subcatsOf(cid.value)
+  return list?.length ? list : subcategories.value
+})
+
 const subcategoryName = computed(
-  () =>
-    expandedSubcategoryName.value ??
-    cats
-      .subcatsOf(props.product?.category_id ?? props.categoryId)
-      ?.find((s) => s.id === (props.product?.sub_category_id ?? props.subcategoryId))?.name,
+  () => expandedSubcategoryName.value ?? subcatPool.value.find((s) => s.id === sid.value)?.name,
 )
 </script>

@@ -26,12 +26,16 @@
           <span class="icon-emoji" aria-hidden="true">🛍️</span>
           <span>Products</span>
         </router-link>
-        <!--
-        <router-link to="/categories" class="navbar-item" active-class="is-active">
+        <router-link
+          v-if="isAdmin"
+          to="/categories"
+          class="navbar-item"
+          active-class="is-active"
+          aria-label="Manage categories"
+        >
           <span class="icon-emoji" aria-hidden="true">🏷️</span>
           <span>Categories</span>
         </router-link>
-        -->
       </div>
       <div class="navbar-end">
         <div class="navbar-item">
@@ -73,13 +77,12 @@ onMounted(() => window.addEventListener('resize', onResize))
 onBeforeUnmount(() => window.removeEventListener('resize', onResize))
 
 const auth = useAuthStore()
-// why: ensure correct initial auth UI (prevents Login/Register flash on reload)
 onMounted(() => { void auth.initFromStorage() })
 
 const isAuth = computed(() => auth.isAuthenticated)
+const isAdmin = computed(() => auth.isAdmin)
 
 function onLogout() {
-  // why: silent UX per requirement (no notifications)
   auth.logout()
 }
 </script>

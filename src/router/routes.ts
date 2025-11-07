@@ -3,7 +3,6 @@ import type { RouteRecordRaw } from 'vue-router'
 import ProductsListView from '@/views/ProductsListView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 
-
 export const routes: RouteRecordRaw[] = [
   {
     path: '/products',
@@ -31,11 +30,13 @@ export const routes: RouteRecordRaw[] = [
     name: 'user',
     component: () => import('@/views/UserView.vue'),
   },
+  */
   {
     path: '/categories',
     name: 'categories',
     component: () => import('@/views/CategoriesView.vue'),
-  },*/
+    meta: { requiresAdmin: true },
+  },
 
   { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
 ]
