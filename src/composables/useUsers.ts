@@ -4,6 +4,7 @@ import { authRefresh, loginWithPassword, requestEmailChange } from '@/services/a
 import { useAuthStore } from '@/stores/auth.store'
 import type { UpdateUserInput } from '@/services/users.service'
 import type { User } from '@/types/auth'
+import { friendlyHttpMessage } from '@/composables/usePBErrorMapping'
 
 export function useUsers() {
   const auth = useAuthStore()
@@ -19,17 +20,50 @@ export function useUsers() {
     return res
   }
 
-  async function updatePassword(input: { oldPassword: string; password: string; passwordConfirm: string }) {
+  async function updatePassword(input: {
+    oldPassword: string
+    password: string
+    passwordConfirm: string
+  }) {
     if (!meId.value) throw new Error('Not authenticated')
-    await loginWithPassword(identity.value, input.oldPassword)
-    await changePassword(meId.value, { password: input.password, passwordConfirm: input.passwordConfirm })
+
+    try {
+      await loginWithPassword(identity.value, input.oldPassword)
+    } catch (e) {
+      const msg = friendlyHttpMessage(
+        e,
+        'Failed to authenticate.',
+        { contains: [['authenticate', 'Current password is incorrect.']] },
+      )
+      const err = new Error(msg)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ;(err as any).field = 'oldPassword'
+      throw err
+    }
+
+    try {
+      await changePassword(meId.value, {
+        password: input.password,
+        passwordConfirm: input.passwordConfirm,
+      })
+    } catch (e) {
+      throw new Error(friendlyHttpMessage(e, 'Failed to change password.'))
+    }
+
     auth.logout()
   }
 
   async function requestEmailChangeSafe(email: string) {
     const v = (email ?? '').trim()
     if (!v) throw new Error('Email is required.')
-    await requestEmailChange(v)
+    try {
+      await requestEmailChange(v)
+    } catch (e) {
+      throw new Error(
+        friendlyHttpMessage(e, 'Failed to request email change.', {
+        }),
+      )
+    }
   }
 
   return { updateProfile, updatePassword, requestEmailChangeSafe, meId }
