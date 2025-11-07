@@ -2,6 +2,7 @@ import { ref, computed, watch } from 'vue'
 import { DEFAULT_PER_PAGE } from '@/config/pagination'
 import type { Product } from '@/types/products'
 import { getProducts, getProduct } from '@/services/products.service'
+import type { Subcategory } from '@/types/categories'
 
 const items = ref<Product[]>([])
 const byId = ref<Record<string, Product>>({})
@@ -131,6 +132,32 @@ async function refresh(): Promise<void> {
   await fetchList()
 }
 
+function updateLocalSubcategoryMeta(
+  subId: string,
+  patch: { name?: string; category_id?: string }
+): void {
+  const apply = (p: Product) => {
+    if (p.sub_category_id !== subId) return
+    if (patch.category_id) p.category_id = patch.category_id
+
+    const ex = (p.expand ?? (p.expand = {} as NonNullable<Product['expand']>))
+
+    const sc = ex.sub_category_id as Subcategory | undefined
+    if (sc) {
+      if (patch.name !== undefined) sc.name = patch.name
+      if (patch.category_id !== undefined) sc.category_id = patch.category_id
+    } else if (patch.name !== undefined || patch.category_id !== undefined) {
+      ex.sub_category_id = {
+        ...(patch.name !== undefined ? { name: patch.name } : {}),
+        ...(patch.category_id !== undefined ? { category_id: patch.category_id } : {}),
+      } as Subcategory
+    }
+  }
+
+  for (const p of items.value) apply(p)
+  for (const p of Object.values(byId.value)) apply(p)
+}
+
 export function useProducts() {
   ensureInit()
   return {
@@ -155,5 +182,6 @@ export function useProducts() {
     clearFilters,
     removeLocal,
     refresh,
+    updateLocalSubcategoryMeta,
   }
 }

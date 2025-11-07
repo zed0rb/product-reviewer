@@ -9,7 +9,10 @@ export const useCategoriesStore = defineStore('categories', () => {
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  const byCategory = computed(() => {
+  let initialized = false
+  let inflight: Promise<void> | null = null
+
+  const byCategory = computed<Record<string, Subcategory[]>>(() => {
     const map: Record<string, Subcategory[]> = {}
     for (const sc of subcategories.value) {
       ;(map[sc.category_id] ||= []).push(sc)
@@ -17,25 +20,36 @@ export const useCategoriesStore = defineStore('categories', () => {
     return map
   })
 
-  async function fetchAll() {
-    loading.value = true
-    error.value = null
-    try {
-      const [cats, subs] = await Promise.all([getCategories(), getSubcategories()])
-      categories.value = cats
-      subcategories.value = subs
-    } catch (e) {
-      error.value = (e as Error).message
-      throw e
-    } finally {
-      loading.value = false
-    }
-  }
-
-  function subcatsOf(categoryId?: string) {
+  function subcatsOf(categoryId?: string): Subcategory[] {
     if (!categoryId) return []
     return byCategory.value[categoryId] || []
   }
 
-  return { categories, subcategories, loading, error, fetchAll, subcatsOf }
+  async function fetchAll(force = false): Promise<void> {
+    if (loading.value) return inflight ?? Promise.resolve()
+    if (initialized && !force) return
+
+    loading.value = true
+    error.value = null
+    inflight = (async () => {
+      try {
+        const [cats, subs] = await Promise.all([getCategories(), getSubcategories()])
+        categories.value = Array.isArray(cats) ? cats : []
+        subcategories.value = Array.isArray(subs) ? subs : []
+        initialized = true
+      } catch (e) {
+        error.value = (e as Error).message || 'Failed to load categories'
+        categories.value = []
+        subcategories.value = []
+        initialized = false
+        throw e
+      } finally {
+        loading.value = false
+        inflight = null
+      }
+    })()
+    return inflight
+  }
+
+  return { categories, subcategories, loading, error, byCategory, fetchAll, subcatsOf }
 })

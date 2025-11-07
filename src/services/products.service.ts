@@ -1,3 +1,4 @@
+// src/services/products.service.ts
 import { http } from './http'
 import { PB_COLLECTIONS } from '@/config/env'
 import type { Product } from '@/types/products'
@@ -22,7 +23,8 @@ function buildFilter({ search, categoryId, subcategoryId }: ProductListParams): 
     parts.push(`(name ~ "${s}" || short_description ~ "${s}" || description ~ "${s}")`)
   }
   if (categoryId && categoryId.trim()) parts.push(`(category_id = "${esc(categoryId)}")`)
-  if (subcategoryId && subcategoryId.trim()) parts.push(`(sub_category_id = "${esc(subcategoryId)}")`)
+  if (subcategoryId && subcategoryId.trim())
+    parts.push(`(sub_category_id = "${esc(subcategoryId)}")`)
   return parts.length ? parts.join(' && ') : undefined
 }
 
@@ -32,7 +34,8 @@ function mapProductErr(e: unknown, fallback = 'Request failed'): Error {
   if (isAxiosError(e)) {
     if (!e.response) return new Error('Can’t reach server. Please try again.')
     const status = e.response.status ?? 0
-    if (status === 401 || status === 403) return new Error('You must be an administrator to perform this action.')
+    if (status === 401 || status === 403)
+      return new Error('You must be an administrator to perform this action.')
     if (status >= 500) return new Error('Server error. Please try again.')
     const msg = (e.response.data as { message?: string } | undefined)?.message
     return new Error(msg || fallback)
@@ -114,4 +117,72 @@ export async function deleteProduct(id: string): Promise<void> {
   } catch (e) {
     throw mapProductErr(e, 'Failed to delete product')
   }
+}
+
+export async function patchProductFields(
+  id: string,
+  patch: Partial<Pick<Product, 'category_id' | 'sub_category_id'>>,
+): Promise<void> {
+  try {
+    await http.patch(
+      `/collections/${PB_COLLECTIONS.products}/records/${encodeURIComponent(id)}`,
+      patch,
+    )
+  } catch (e) {
+    throw mapProductErr(e, 'Failed to patch product')
+  }
+}
+
+export async function reassignCategoryForSubcategory(
+  subcategoryId: string,
+  newCategoryId: string,
+): Promise<number> {
+  const perPage = 200
+  const batchSize = 8
+  let page = 1
+  let totalItems = 0
+  let updated = 0
+
+  async function processPage(items: Array<Pick<Product, 'id' | 'category_id'>>) {
+    for (let i = 0; i < items.length; i += batchSize) {
+      const slice = items.slice(i, i + batchSize)
+      await Promise.all(
+        slice.map(async (p) => {
+          if (p.category_id !== newCategoryId) {
+            await patchProductFields(p.id, { category_id: newCategoryId })
+            updated += 1
+          }
+        }),
+      )
+    }
+  }
+
+  while (true) {
+    const { data } = await http.get<{
+      page: number
+      perPage: number
+      totalItems: number
+      items: Array<Pick<Product, 'id' | 'category_id'>>
+    }>(`/collections/${PB_COLLECTIONS.products}/records`, {
+      params: {
+        page,
+        perPage,
+        filter: `sub_category_id = "${subcategoryId}"`,
+        fields: 'id,category_id',
+      },
+    })
+
+    const items = Array.isArray(data?.items) ? data.items : []
+    totalItems = data?.totalItems ?? totalItems
+
+    if (items.length > 0) {
+      await processPage(items)
+    }
+
+    const totalPages = Math.max(1, Math.ceil((data?.totalItems ?? 0) / perPage))
+    page += 1
+    if (items.length === 0 || page > totalPages) break
+  }
+
+  return updated
 }
