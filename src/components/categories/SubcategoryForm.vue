@@ -28,13 +28,13 @@
 
 <script setup lang="ts">
 import { Field, ErrorMessage, useForm } from 'vee-validate'
-import * as yup from 'yup'
 import type { Category } from '@/types/categories'
+import { subcategorySchema, type SubcategoryFormValues } from '@/validation/categorySchemas'
 
 const props = withDefaults(
   defineProps<{
     mode?: 'create' | 'update'
-    categories: Category[]
+    categories: Readonly<Category[]>
     initial?: Partial<{ name: string; category_id: string }>
   }>(),
   { mode: 'create', initial: () => ({}) },
@@ -45,16 +45,8 @@ const emit = defineEmits<{
   (e: 'cancel'): void
 }>()
 
-const schema = yup.object({
-  name: yup.string().trim().required('Name is required').max(32, 'Max 32 characters'),
-  category_id: yup.string().trim().required('Category is required'),
-})
-
-const { handleSubmit, isSubmitting, setFieldError } = useForm<{
-  name: string
-  category_id: string
-}>({
-  validationSchema: schema,
+const { handleSubmit, isSubmitting, setFieldError } = useForm<SubcategoryFormValues>({
+  validationSchema: subcategorySchema,
   initialValues: {
     name: props.initial?.name ?? '',
     category_id: props.initial?.category_id ?? '',

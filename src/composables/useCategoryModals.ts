@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import { useNotifications } from '@/composables/useNotifications'
 import { usePBErrorMapping } from '@/composables/usePBErrorMapping'
 import { createCategory, updateCategory, deleteCategory } from '@/services/categories.service'
-
+import { useCategoriesStore } from '@/stores/categories.store'
 
 type SetFieldError = (field: string, message: string) => void
 
@@ -16,6 +16,11 @@ export function useCategoryModals() {
   const setFieldErrorRef = ref<SetFieldError | null>(null)
 
   const { success, error: notifyError } = useNotifications()
+  const cats = useCategoriesStore()
+
+  const norm = (s: string) => s.trim().toLocaleLowerCase()
+  const nameExists = (name: string, excludeId?: string) =>
+    cats.categories.some(c => norm(c.name) === norm(name) && c.id !== excludeId)
 
   async function submit(values: { name: string }, refresh: () => Promise<void>) {
     const mapPB = setFieldErrorRef.value
@@ -24,6 +29,13 @@ export function useCategoryModals() {
 
     try {
       const name = values.name.trim()
+
+      const excludeId = mode.value === 'update' ? String(initial.value.id) : undefined
+      if (nameExists(name, excludeId)) {
+        setFieldErrorRef.value?.('name', 'Name must be unique (case-insensitive).')
+        return
+      }
+
       if (mode.value === 'create') {
         await createCategory({ name })
         success('Category created.')

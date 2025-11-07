@@ -1,14 +1,23 @@
 <template>
   <div class="box">
-    <SubcategoriesTable
+    <CrudTable
+      title="Sub-categories"
       :items="items"
-      :counts="counts"
+      :columns="cols"
       :can-manage="canManage"
-      :cat-name-by-id="catNameById"
+      :empty-text="'No sub-categories yet.'"
+      :create-label="'+ New Sub-category'"
       @create="openCreate"
       @edit="openEdit"
       @delete="openDelete"
-    />
+    >
+      <template #cell-category="{ row }">
+        <span class="break-any" :title="subCatName(row)">{{ subCatName(row) }}</span>
+      </template>
+      <template #cell-products="{ row }">
+        <span>{{ subProductCount(row) }}</span>
+      </template>
+    </CrudTable>
 
     <UiModal
       v-model:open="showForm"
@@ -40,9 +49,9 @@ import { computed, ref, watch } from 'vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import DeleteConfirm from '@/components/ui/DeleteConfirm.vue'
 import SubcategoryForm from '@/components/categories/SubcategoryForm.vue'
-import SubcategoriesTable from '@/components/categories/SubcategoriesTable.vue'
 import type { Category, Subcategory } from '@/types/categories'
 import { useSubcategoryModals } from '@/composables/useSubcategoryModals'
+import CrudTable, { type CrudColumn } from '@/components/categories/CrudTable.vue'
 import { useNotifications } from '@/composables/useNotifications'
 
 const props = defineProps<{
@@ -53,29 +62,41 @@ const props = defineProps<{
   onRefresh: () => Promise<void>
 }>()
 
-const { error: notifyError } = useNotifications()
+const cols = computed<CrudColumn[]>(() => [
+  { key: 'name', label: 'Name' },
+  { key: 'category', label: 'Category' },
+  { key: 'products', label: 'Products', align: 'right' },
+])
 
+const { error: notifyError } = useNotifications()
 const { showForm, showDelete, mode, initial, setFieldErrorRef, submit, confirmDelete } =
   useSubcategoryModals()
 
 type ExposedSetFieldError = { setFieldError: (field: string, msg: string) => void }
 const formRef = ref<ExposedSetFieldError | null>(null)
-watch(formRef, (inst) => {
-  setFieldErrorRef.value = inst?.setFieldError ?? null
-})
+watch(formRef, (inst) => { setFieldErrorRef.value = inst?.setFieldError ?? null })
+
+const formKey = ref(0)
+const bumpKey = () => { formKey.value++ }
 
 const catNameMap = computed<Record<string, string>>(() => {
   const m: Record<string, string> = {}
   for (const c of props.categories) m[c.id] = c.name
   return m
 })
-function catNameById(id: string): string {
-  return catNameMap.value[id] ?? '—'
+
+function isSubcategory(v: unknown): v is Subcategory {
+  return !!v && typeof v === 'object'
+    && typeof (v as Record<string, unknown>).id === 'string'
+    && typeof (v as Record<string, unknown>).name === 'string'
+    && typeof (v as Record<string, unknown>).category_id === 'string'
 }
 
-const formKey = ref(0)
-const bumpKey = () => {
-  formKey.value++
+function subCatName(row: unknown): string {
+  return isSubcategory(row) ? (catNameMap.value[row.category_id] ?? '—') : '—'
+}
+function subProductCount(row: unknown): number {
+  return isSubcategory(row) ? (props.counts[row.id] ?? 0) : 0
 }
 
 function openCreate() {
@@ -84,19 +105,24 @@ function openCreate() {
   bumpKey()
   showForm.value = true
 }
-function openEdit(s: { id: string; name: string; category_id: string }) {
+function openEdit(row: unknown) {
+  if (!isSubcategory(row)) { notifyError('Invalid sub-category payload.'); return }
   mode.value = 'update'
-  initial.value = { id: s.id, name: s.name, category_id: s.category_id }
+  initial.value = { id: row.id, name: row.name, category_id: row.category_id }
   bumpKey()
   showForm.value = true
 }
-
-function openDelete(s: { id: string; name: string }) {
-  if ((props.counts[s.id] ?? 0) > 0) {
+function openDelete(row: unknown) {
+  if (!isSubcategory(row)) { notifyError('Invalid sub-category payload.'); return }
+  if ((props.counts[row.id] ?? 0) > 0) {
     notifyError('This sub-category is used by products. Reassign or delete those products first.')
     return
   }
-  initial.value = { id: s.id, name: s.name }
+  initial.value = { id: row.id, name: row.name }
   showDelete.value = true
 }
 </script>
+
+<style scoped>
+.break-any { white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+</style>
