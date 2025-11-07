@@ -60,7 +60,13 @@ export function useSubcategoryModals() {
     refresh: () => Promise<void>,
   ) {
     const mapPB = setFieldErrorRef.value
-      ? usePBErrorMapping(setFieldErrorRef.value, { kind: 'sub-category' })
+      ? usePBErrorMapping(setFieldErrorRef.value, {
+          kind: 'sub-category',
+          overrides: {
+            name: (raw, lm) =>
+              lm.includes('unique') ? 'A sub-category with this name already exists.' : undefined,
+          },
+        })
       : null
 
     try {
@@ -69,7 +75,7 @@ export function useSubcategoryModals() {
 
       const excludeId = mode.value === 'update' ? String(initial.value.id) : undefined
       if (nameExists(name, category_id, excludeId)) {
-        setFieldErrorRef.value?.('name', 'Name must be unique in this category (case-insensitive).')
+        setFieldErrorRef.value?.('name', 'Sub-category name is already taken.')
         return
       }
 
@@ -81,7 +87,6 @@ export function useSubcategoryModals() {
         const moved = !!initial.value.category_id && initial.value.category_id !== category_id
 
         await updateSubcategory(subId, { name, category_id })
-
         updateLocalProductsForSubcategory(subId, { name, ...(moved ? { category_id } : {}) })
 
         if (moved) {
@@ -96,7 +101,8 @@ export function useSubcategoryModals() {
       showForm.value = false
       await refresh()
     } catch (err) {
-      notifyError(mapPB?.(err) ?? 'Something went wrong. Please try again.')
+      const banner = mapPB?.(err)
+      if (banner) notifyError(banner)
     }
   }
 

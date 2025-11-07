@@ -24,19 +24,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
   { path: '/register', name: 'register', component: () => import('@/views/RegisterView.vue') },
   { path: '/verify', name: 'verify', component: () => import('@/views/VerifyEmailView.vue') },
-  /*
-  {
-    path: '/me',
-    name: 'user',
-    component: () => import('@/views/UserView.vue'),
-  },
-  */
-  {
-    path: '/categories',
-    name: 'categories',
-    component: () => import('@/views/CategoriesView.vue'),
-    meta: { requiresAdmin: true },
-  },
-
+  { path: '/me', name: 'user', component: () => import('@/views/UserView.vue'), meta: { requiresAuth: true } },
+  { path: '/categories', name: 'categories', component: () => import('@/views/CategoriesView.vue'), meta: { requiresAdmin: true } },
   { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
 ]

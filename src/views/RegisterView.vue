@@ -80,58 +80,49 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useForm } from 'vee-validate'
-import { isAxiosError } from 'axios'
 import AuthFormField from '@/components/auth/AuthFormField.vue'
 import { useAuthStore } from '@/stores/auth.store'
 import { useNotifications } from '@/composables/useNotifications'
 import { registerSchema, type RegisterForm } from '@/validation/schemas'
-
-type PBFieldError = { code?: string; message?: string }
-type PBErrorPayload = { message?: string; data?: Record<string, PBFieldError> }
+import { usePBErrorMapping } from '@/composables/usePBErrorMapping'
 
 const router = useRouter()
 const { success, error: notifyError } = useNotifications()
 const auth = useAuthStore()
 const formError = ref('')
 
-const { handleSubmit, isSubmitting, isValidating, meta, values, resetForm, setFieldError, validate } =
-  useForm<RegisterForm>({
-    validationSchema: registerSchema,
-    initialValues: { email: '', name: '', password: '', passwordConfirm: '' },
-    validateOnMount: false,
-  })
+const {
+  handleSubmit,
+  isSubmitting,
+  isValidating,
+  meta,
+  values,
+  resetForm,
+  setFieldError,
+  validate,
+} = useForm<RegisterForm>({
+  validationSchema: registerSchema,
+  initialValues: { email: '', name: '', password: '', passwordConfirm: '' },
+  validateOnMount: false,
+})
 
 let t: number | undefined
-watch(values, () => { clearTimeout(t); t = window.setTimeout(() => { void validate() }, 250) }, { deep: true })
+watch(
+  values,
+  () => {
+    clearTimeout(t)
+    t = window.setTimeout(() => { void validate() }, 250)
+  },
+  { deep: true },
+)
 
-const allFilled = computed(() => !!values.email && !!values.name && !!values.password && !!values.passwordConfirm)
+const allFilled = computed(
+  () => !!values.email && !!values.name && !!values.password && !!values.passwordConfirm,
+)
 
-function setFriendlyPBErrors(err: unknown): string {
-  if (isAxiosError(err) && !err.response) return 'Can’t reach server. Please try again.'
-  if (isAxiosError(err) && (err.response!.status ?? 0) >= 500) return 'Server error. Please try again.'
-  if (!isAxiosError(err)) return (err as Error)?.message || 'Failed to create account.'
-
-  const payload = (err.response?.data as PBErrorPayload | undefined) ?? {}
-  const data = payload.data ?? {}
-  const normalize = (msg?: string) => (msg && msg.toLowerCase().includes('unique') ? undefined : msg)
-
-  const emailMsg = normalize(data.email?.message)
-  if (data.email && !emailMsg) setFieldError('email', 'This email is already registered.')
-  else if (emailMsg) setFieldError('email', emailMsg)
-
-  const nameMsg = normalize(data.name?.message)
-  if (data.name && !nameMsg) setFieldError('name', 'This name is already taken.')
-  else if (nameMsg) setFieldError('name', nameMsg)
-
-  if (data.password?.message) setFieldError('password', data.password.message)
-  if ((data as Record<string, PBFieldError>)?.passwordConfirm?.message)
-    setFieldError('passwordConfirm', (data as Record<string, PBFieldError>).passwordConfirm!.message)
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return emailMsg || nameMsg || data.password?.message || (data as any)?.passwordConfirm?.message
-    ? 'Please fix the highlighted fields and try again.'
-    : (payload.message || 'Failed to create account.')
-}
+const mapPB = usePBErrorMapping((field, msg) => {
+  if (field in values) setFieldError(field as keyof RegisterForm, msg)
+}, { kind: 'user' })
 
 const onSubmit = handleSubmit(async (form) => {
   formError.value = ''
@@ -141,8 +132,13 @@ const onSubmit = handleSubmit(async (form) => {
     success('Account created. Check your email to verify.')
     router.push({ name: 'verify', query: { email: form.email } })
   } catch (err) {
-    formError.value = setFriendlyPBErrors(err)
-    notifyError(formError.value)
+    const banner = mapPB(err)
+    if (banner) {
+      formError.value = banner
+      notifyError(banner)
+    } else {
+      formError.value = ''
+    }
   }
 })
 </script>

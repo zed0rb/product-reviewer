@@ -68,15 +68,22 @@ const { showForm, showDelete, mode, initial, setFieldErrorRef, submit, confirmDe
 
 type ExposedSetFieldError = { setFieldError: (field: string, msg: string) => void }
 const formRef = ref<ExposedSetFieldError | null>(null)
-watch(formRef, (inst) => { setFieldErrorRef.value = inst?.setFieldError ?? null })
+watch(formRef, (inst) => {
+  setFieldErrorRef.value = inst?.setFieldError ?? null
+})
 
 const formKey = ref(0)
-const bumpKey = () => { formKey.value++ }
+const bumpKey = () => {
+  formKey.value++
+}
 
 function isCategory(v: unknown): v is Category {
-  return !!v && typeof v === 'object'
-    && typeof (v as Record<string, unknown>).id === 'string'
-    && typeof (v as Record<string, unknown>).name === 'string'
+  return (
+    !!v &&
+    typeof v === 'object' &&
+    typeof (v as Record<string, unknown>).id === 'string' &&
+    typeof (v as Record<string, unknown>).name === 'string'
+  )
 }
 
 function productCount(row: unknown): number {
@@ -90,14 +97,20 @@ function openCreate() {
   showForm.value = true
 }
 function openEdit(row: unknown) {
-  if (!isCategory(row)) { notifyError('Invalid category payload.'); return }
+  if (!isCategory(row)) {
+    notifyError('Invalid category payload.')
+    return
+  }
   mode.value = 'update'
   initial.value = { id: row.id, name: row.name }
   bumpKey()
   showForm.value = true
 }
 function openDelete(row: unknown) {
-  if (!isCategory(row)) { notifyError('Invalid category payload.'); return }
+  if (!isCategory(row)) {
+    notifyError('Invalid category payload.')
+    return
+  }
   if ((props.counts[row.id] ?? 0) > 0) {
     notifyError('This category is used by products. Reassign or delete those products first.')
     return

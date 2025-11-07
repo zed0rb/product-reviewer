@@ -63,6 +63,7 @@ import { useForm } from 'vee-validate'
 import AuthFormField from '@/components/auth/AuthFormField.vue'
 import { useAuthStore } from '@/stores/auth.store'
 import { loginSchema, type LoginForm } from '@/validation/schemas'
+import { friendlyHttpMessage } from '@/composables/usePBErrorMapping'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -86,7 +87,16 @@ const onSubmit = handleSubmit(async (vals) => {
     resetForm()
     router.push({ name: 'products' })
   } catch (err: unknown) {
-    formError.value = (err instanceof Error && err.message) || 'Invalid email/name or password.'
+    formError.value = friendlyHttpMessage(
+      err,
+      'Invalid email/name or password.',
+      {
+        contains: [
+          ['verify', 'Please verify your email first.'],
+          ['failed to authenticate', 'Name/email or password is incorrect.'],
+        ],
+      }
+    )
   } finally {
     isSubmitting.value = false
   }

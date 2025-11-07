@@ -1,0 +1,52 @@
+<template>
+  <form @submit.prevent="onSubmit" novalidate>
+    <div class="field">
+      <label class="label is-size-7 has-text-weight-normal">Current password</label>
+      <input v-model="current" class="input" type="password" autocomplete="current-password" />
+      <p class="help is-danger" v-if="submitAttempted && !current">Current password is required.</p>
+    </div>
+
+    <div class="field">
+      <label class="label is-size-7 has-text-weight-normal">New password</label>
+      <input v-model="pw" class="input" type="password" autocomplete="new-password" />
+      <p class="help is-danger" v-if="submitAttempted && !validPw">Password must be at least 8 characters.</p>
+    </div>
+
+    <div class="field">
+      <label class="label is-size-7 has-text-weight-normal">Confirm new password</label>
+      <input v-model="pw2" class="input" type="password" autocomplete="new-password" />
+      <p class="help is-danger" v-if="submitAttempted && pw !== pw2">Passwords must match.</p>
+    </div>
+
+    <div class="is-flex is-justify-content-flex-end mt-3">
+      <button class="button is-primary" type="submit" :class="{ 'is-loading': busy }">Change Password</button>
+    </div>
+  </form>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue'
+
+const emit = defineEmits<{
+  (e: 'submit', v: { oldPassword: string; password: string; passwordConfirm: string }): void
+}>()
+
+const current = ref('')
+const pw = ref('')
+const pw2 = ref('')
+const busy = ref(false)
+const submitAttempted = ref(false)
+
+const validPw = computed(() => pw.value.length >= 8 && pw.value.length <= 71)
+
+async function onSubmit() {
+  submitAttempted.value = true
+  if (!current.value || !validPw.value || pw.value !== pw2.value) return
+  busy.value = true
+  try {
+    emit('submit', { oldPassword: current.value, password: pw.value, passwordConfirm: pw2.value })
+  } finally {
+    busy.value = false
+  }
+}
+</script>

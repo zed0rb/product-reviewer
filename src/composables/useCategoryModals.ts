@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { useNotifications } from '@/composables/useNotifications'
-import { usePBErrorMapping } from '@/composables/usePBErrorMapping'
+import { usePBErrorMapping, friendlyHttpMessage, mapPBDeleteError } from '@/composables/usePBErrorMapping'
 import { createCategory, updateCategory, deleteCategory } from '@/services/categories.service'
 import { useCategoriesStore } from '@/stores/categories.store'
 
@@ -32,7 +32,7 @@ export function useCategoryModals() {
 
       const excludeId = mode.value === 'update' ? String(initial.value.id) : undefined
       if (nameExists(name, excludeId)) {
-        setFieldErrorRef.value?.('name', 'Name must be unique (case-insensitive).')
+        setFieldErrorRef.value?.('name', 'Category name is already taken.')
         return
       }
 
@@ -46,7 +46,12 @@ export function useCategoryModals() {
       showForm.value = false
       await refresh()
     } catch (err) {
-      notifyError(mapPB?.(err) ?? 'Something went wrong. Please try again.')
+      if (mapPB) {
+        const banner = mapPB(err)
+        if (banner) notifyError(banner)
+      } else {
+        notifyError(friendlyHttpMessage(err, 'Failed to save category.'))
+      }
     }
   }
 
@@ -62,7 +67,8 @@ export function useCategoryModals() {
       showDelete.value = false
       await refresh()
     } catch (e) {
-      notifyError((e as Error).message || 'Failed to delete category')
+      const friendly = mapPBDeleteError(e, { kind: 'category' })
+      notifyError(friendly.message)
     }
   }
 

@@ -93,5 +93,5 @@ export const useAuthStore = defineStore('auth', () => {
     _initPromise = null
   }
 
-  return { user, token, isAuthenticated, isAdmin, login, register, logout, initFromStorage }
+  return { user, token, isAuthenticated, isAdmin, login, register, logout, initFromStorage, setSession }
 })

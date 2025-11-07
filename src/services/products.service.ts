@@ -1,4 +1,3 @@
-// src/services/products.service.ts
 import { http } from './http'
 import { PB_COLLECTIONS } from '@/config/env'
 import type { Product } from '@/types/products'
